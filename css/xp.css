@@ -290,3 +290,10 @@ body:has(.lb-how-dialog[open]) { overflow: hidden; }
 @media (max-width: 420px) { .gl-player .lw-avatar { width: 28px; height: 28px; } .gl-player { gap: 6px; } }
 @media (prefers-reduced-motion: reduce) { .gl-card { transition: none; } }
 .lw-force-reduced-motion .gl-card { transition: none; }
+
+.dash-xp { display: flex; align-items: center; gap: var(--space-4, 1rem); margin-top: var(--space-4, 1rem); padding: var(--space-3, .75rem) var(--space-4, 1rem); border: 1px solid var(--clr-border); border-radius: var(--radius-md, 12px); background: var(--clr-surface); }
+.dash-xp[hidden] { display: none; }
+.dash-xp__level { font-weight: 700; color: var(--clr-text); text-decoration: none; white-space: nowrap; }
+.dash-xp__level span { font-weight: 500; color: var(--clr-text-muted); margin-left: var(--space-1, .25rem); }
+.dash-xp__bar { flex: 1; min-width: 0; }
+.dash-xp__text { font-size: var(--fs-sm, .875rem); color: var(--clr-text-muted); white-space: nowrap; }

@@ -16,8 +16,9 @@ The app has four leaderboard views: all-time XP, weekly XP, streaks, and badge c
 | Cleared wall / flawless bonus | +3 / +3 | Same game cap and decay |
 | Time Attack target | 1 static / 2 motion, adjusted by accuracy | Shared 90 XP daily game cap; no Wall Breaker decay |
 | Time Attack completion / flawless bonus | +3 / +3 | Same game cap |
+| Construct a Sentence word | 1 per word × accuracy × difficulty (1 / 1.25 / 1.5), +3 clear / +3 flawless | Same game cap; only runs whose every word is a learned sign |
 
-The game cap is 90 XP per day across Wall Breaker and Time Attack. Wall Breaker requires at least six learned bricks; its reward decays after the third, fifth, and seventh eligible wall. Time Attack requires all selected targets to be learned and never awards Wall Breaker badges. The level curve reaches Level 30 at 13,050 XP.
+The game cap is 90 XP per day across Wall Breaker, Time Attack and Construct a Sentence. Wall Breaker requires at least six learned bricks; its reward decays after the third, fifth, and seventh eligible wall. Time Attack requires all selected targets to be learned and never awards Wall Breaker badges. Construct a Sentence's "Practice with all signs" run never starts an XP session and is not ranked. The level curve reaches Level 30 at 13,050 XP.
 
 ## Spark write path
 
@@ -73,3 +74,5 @@ After publishing rules and deploying the static site, verify a verified learner 
 The leaderboard page's game rankings (Construct, Time Attack, Wall Breaker) rank fastest completed runs from `gameScores`, not XP.
 `wallXp` / `timeAttackXp` / `sentenceXp` and `LWXP.loadBoard('wall' | 'timeAttack' | 'sentence')` still exist but the page no longer
 shows them. See `SYSTEM_ARCHITECTURE.md` ("Game Leaderboards").
+Only comparable runs are submitted: Wall Breaker walls built entirely from learned signs, Construct runs on learned signs only, and full
+Time Attack runs. Game pages set `body[data-xp-inline]` so `LWXP` skips its "+N XP" toast there (the result card shows XP); level-up pops still show.

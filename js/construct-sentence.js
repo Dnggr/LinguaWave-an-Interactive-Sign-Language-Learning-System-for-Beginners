@@ -24,7 +24,7 @@ const PREFER_LEARNED = false;
 let phase = 'idle';                          // idle | preview | playing | checking | done
 let rounds = [], roundIndex = 0, misses = 0, playMs = 0, roundStartedAt = 0;
 let tickId = null, timers = new Set(), selected = null, drag = null, justDragged = false, wasFull = false;
-let lastEligible = 0, lastLearnedOnly = true;
+let lastEligible = 0, lastLearnedOnly = true, runCountsXp = true;
 let difficulty = DEFAULT_DIFFICULTY, runDifficulty = DEFAULT_DIFFICULTY;
 let previewId = null, previewEndsAt = 0;
 // XP: the page records solve times; LWXP checks the run and pays XP + badges in one Firestore transaction.
@@ -77,17 +77,13 @@ function setDifficulty(key, save = true) {
   if (save) { try { localStorage.setItem(DIFFICULTY_KEY, key); } catch (_) { /* private mode: not persisted, still works */ } }
 }
 
-// Learned-signs filter is disabled: to re-enable, delete `return null;` below and uncomment ORIGINAL.
+// Ranked/XP runs use only sentences whose every word is a learned sign; "Practice with all signs" (useAll) is a no-XP, unranked run.
 async function getLearned(useAll) {
-  return null;   // <- delete this line to turn the learned-signs filter back on
-
-  /* ORIGINAL (uncomment when re-enabling):
   if (useAll || SHOW_ALL) return null;
   await whenXpReady();
   if (typeof window.LWXP?.getLearnedSigns !== 'function') throw new Error('The learned-sign service is unavailable. Reload the page and try again.');
   const ids = await withTimeout(window.LWXP.getLearnedSigns(), 12000, 'Loading learned signs');
   return new Set([...ids].map(norm));
-  */
 }
 
 async function getPreferred() {
@@ -366,6 +362,7 @@ function roundComplete() {
 
 // LWXP.startGame stamps its clock before any await, so take runStartedAt right before the call.
 function startXpSession() {
+  if (!runCountsXp) { brokenLog = []; xpSessionP = Promise.resolve(null); showXpChip(null); return; }
   const words = rounds.map((round) => round.words.slice());
   const signs = [...new Set(words.flat())];
   brokenLog = []; showXpChip(undefined);
@@ -383,6 +380,7 @@ function showXpChip(session) {
   chip.hidden = false; chip.classList.toggle('is-on', on); chip.classList.toggle('is-off', !on);
   $('cs-xp-chip-text').textContent = on ? 'XP on' : 'No XP';
   chip.title = on ? 'This run counts for XP and badges.'
+    : !runCountsXp ? 'Practice runs with all signs do not earn XP or rank on the leaderboard.'
     : 'XP is unavailable for this run (sign in with a verified account).';
 }
 
@@ -390,6 +388,7 @@ async function reportXp() {
   const box = $('cs-xp'), badges = $('cs-badges'), again = $('cs-again');
   const sessionP = xpSessionP, log = brokenLog.slice(), wrong = misses;
   box.className = 'gm-result__xp'; box.textContent = 'Counting XP…'; badges.replaceChildren(); again.disabled = true;
+  if (!runCountsXp) { box.textContent = 'Practice run with all signs: no XP or leaderboard entry.'; again.disabled = false; return; }
   try {
     const X = window.LWXP;
     const session = await withTimeout(sessionP, 12000, 'Starting the XP session');
@@ -435,7 +434,7 @@ async function start(useAll = false) {
     return;
   }
   runDifficulty = difficulty;
-  rounds = built.rounds; lastEligible = built.eligible; lastLearnedOnly = !(useAll || SHOW_ALL);
+  rounds = built.rounds; lastEligible = built.eligible; lastLearnedOnly = !(useAll || SHOW_ALL); runCountsXp = lastLearnedOnly;
   $('cs-all').hidden = useAll || SHOW_ALL || built.eligible >= ROUND_COUNT;
   $('cs-all').disabled = false;
   if (!rounds.length) {
@@ -461,7 +460,7 @@ function finish() {
   setStatus('Run complete.');
   void reportXp();
   // Leaderboard: finished runs only (finish() is not reached on Quit). Time + difficulty are the ranking keys.
-  void reportScore('construct', runDifficulty, { timeMs: playMs, misses });
+  if (runCountsXp) void reportScore('construct', runDifficulty, { timeMs: playMs, misses });
 }
 
 function toIdle(message) {

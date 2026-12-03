@@ -21,7 +21,7 @@ export const GAMES = {
       { id: 'medium', label: 'Medium', icon: 'flame' },
       { id: 'hard',   label: 'Hard',   icon: 'zap' },
     ],
-    note: 'Each difficulty has its own ranking. Faster is better.',
+    note: 'Each difficulty has its own ranking; practice runs with all signs are not ranked. Faster is better.',
   },
   timeAttack: {
     label: 'Time Attack',
@@ -47,7 +47,7 @@ export const GAMES = {
       { id: '15', label: 'Medium', sub: '15 bricks' },
       { id: '21', label: 'Large',  sub: '21 bricks' },
     ],
-    note: 'Ranked per wall size. Faster wins; fewer misses break ties.',
+    note: 'Ranked per wall size; only walls built entirely from signs you have learned count. Faster wins; fewer misses break ties.',
   },
 };
 export const GAME_KEYS = Object.keys(GAMES);

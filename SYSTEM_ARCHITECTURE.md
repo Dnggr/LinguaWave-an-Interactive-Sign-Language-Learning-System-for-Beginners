@@ -909,11 +909,12 @@ in `functions/xp.js` remains as legacy code and is not used for Spark XP. Detail
 old `#sentence` / `#wall` / `#timeAttack` links open the matching game board.
 
 * **Data:** `gameScores/{board}/entries/{uid}`, one personal-best document per learner per board
-  (`board` = `construct__easy|medium|hard`, `timeAttack__standard`, `wall__9|15|21`). Fields: `uid, game, difficulty, timeMs, misses,
+  (`board` = `construct__easy|medium|hard`, `timeAttack__fingerspell`, `wall__9|15|21`; `timeAttack__standard` is legacy, still allowed by rules). Fields: `uid, game, difficulty, timeMs, misses,
   completed, achievedAt, gameVersion`. Name and avatar are joined from `publicProfiles` at display time (no duplicated user records;
   "Hide me from leaderboards" hides game rows too).
 * **Difficulty values are the games' own:** Construct easy/medium/hard; Wall Breaker's existing wall sizes 9/15/21 (Small/Medium/Large);
-  Time Attack has no difficulty, so it has one board and only full 10-sign runs are ranked (shorter runs are not comparable).
+  Time Attack has no difficulty, so it has one board and only full 4-word fingerspelling runs are ranked (shorter runs are not comparable).
+  Wall Breaker ranks only all-learned walls; Construct's all-signs practice runs are not ranked.
 * **Ranking** (`js/game-scores-core.mjs`, pure + tested by `node js/_test_game-scores.node.mjs`): Construct = time, then earliest
   achieved, then uid. Time Attack / Wall Breaker = time, then misses, then earliest achieved, then uid. Only `completed: true` results with
   a valid time/misses/timestamp rank. Firestore is read by `timeMs` only (no composite index needed); the final order is computed in JS.

@@ -500,6 +500,8 @@ function notify(result) {
     if (!gained && !levelUps.length && !badges.length) return;
     const toast = window.LinguaWave?.showToast || window.showToast;
     if (!levelUps.length && !badges.length) {
+      // Game pages (body[data-xp-inline]) show XP in their own result card; skip the duplicate toast there.
+      if (document.body?.hasAttribute('data-xp-inline')) return;
       if (typeof toast === 'function') toast(`+${gained} XP`, 'success');
       return;
     }

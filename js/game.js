@@ -78,7 +78,6 @@ async function initializeGameProgress() {
       save(gameData);
     } catch (error) { console.warn('[game] could not load Wall Breaker progress:', error); }
   }
-  const gems = $('gm-gems'); if (gems) gems.textContent = gameData.gems;
   showBest();
 }
 gameProgressReady = initializeGameProgress();
@@ -479,7 +478,7 @@ async function startGame() {
   renderWall(); computeAllowed();
   $('gm-start').hidden = true; $('gm-result').hidden = true; $('gm-quit').hidden = false;
   $('gm-log').innerHTML = ''; $('gm-hint').textContent = note || 'Tip: click any brick to see how to sign it.';
-  $('gm-miss').textContent = '0'; $('gm-gems').textContent = load().gems; $('gm-time').textContent = '0:00';
+  $('gm-miss').textContent = '0'; $('gm-time').textContent = '0:00';
   running = true; startedAt = Date.now();
   brokenLog = [];
   xpSessionP = window.LWXP && !devRun ? window.LWXP.startGame(signs.slice()) : Promise.resolve(null);   // never throws; dev test walls never claim XP
@@ -499,18 +498,16 @@ function finish() {
   const ms = Date.now() - startedAt, total = stats.correct + stats.wrong;
   const acc = total ? stats.correct / total : 1;
   const stars = acc >= 0.85 ? 3 : acc >= 0.6 ? 2 : 1;
-  const gems = stats.size + stars * 5;
-  const d = load(), earned = [];
-  d.gems += gems; d.walls++;
+  const d = load();
+  d.walls++;
   const prev = d.best[stats.size];
   if (!prev || stars > prev.stars || (stars === prev.stars && ms < prev.ms)) d.best[stats.size] = { stars, ms };
   save(d);
 
-  $('gm-gems').textContent = d.gems;
   $('gm-stars').innerHTML = starsHtml(stars); $('gm-stars').setAttribute('role', 'img'); $('gm-stars').setAttribute('aria-label', `${stars} out of 3 stars`);
   $('gm-result-title').textContent = 'Wall cleared!';
-  $('gm-result-text').textContent = `${fmt(ms)} · ${Math.round(acc * 100)}% accuracy · +${gems} gems`;
-  $('gm-badges').innerHTML = ''; earned.forEach(t => { const s = document.createElement('span'); s.textContent = t; $('gm-badges').appendChild(s); });
+  $('gm-result-text').textContent = `${fmt(ms)} · ${Math.round(acc * 100)}% accuracy`;
+  $('gm-badges').innerHTML = '';
   $('gm-chest').classList.remove('is-open'); void $('gm-chest').offsetWidth;
   $('gm-chest').innerHTML = lwIcon('party_popper'); $('gm-chest').classList.add('is-open');
   $('gm-progress').classList.add('is-done');
@@ -520,7 +517,9 @@ function finish() {
   showBest();
   reportWall();
   // Ranked per wall size (9/15/21); a shrunken wall is not a ranked size, so submitScore() skips it.
-  if (!devRun) void reportScore('wall', String(stats.size), { timeMs: ms, misses: stats.wrong });   // DEV-TEST guard: test walls never reach the leaderboard
+  // Only all-learned walls rank: walls topped up with new signs (click-for-hint) aren't comparable.
+  const ranked = bricks.length > 0 && bricks.every((b) => b.learned);
+  if (!devRun && ranked) void reportScore('wall', String(stats.size), { timeMs: ms, misses: stats.wrong });   // DEV-TEST guard: test walls never reach the leaderboard
 }
 
 async function reportWall() {
@@ -590,7 +589,6 @@ document.addEventListener('visibilitychange', () => {
   if (running) { shutdown(); $('gm-start').hidden = false; $('gm-btn-start').disabled = false; setStatus('Camera paused. Press Start to resume.'); }
   else if (engineReady) shutdown();   // results/idle screen: release the camera too; Start re-boots it
 });
-$('gm-gems').textContent = load().gems;
 resetTimers();
 showBest();
 refreshPoolNote();

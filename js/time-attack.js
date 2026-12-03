@@ -11,11 +11,14 @@ import { classifyGesture, resetMotionBuffer, loadModels, loadModelLabels,
 const $ = (id) => document.getElementById(id);
 const videoEl = $('ta-video'), canvasEl = $('ta-canvas'), ctx = canvasEl.getContext('2d');
 const HOLD_MS = 500;                       // a letter must be held steady this long (also the engine's MIN_MS_PER_LETTER basis)
+// Same feel as Wall Breaker (js/game.js): tolerate brief detection flicker, and a wrong letter must persist before it counts.
+const HOLD_GRACE_MS = 220;
+const WRONG_HOLD_MS = 700;
 const RUN_WORDS = E.CONFIG.FINGERSPELL.RUN_LENGTHS.length;   // a full run = one random word per length tier (3, 4, 7, 9 letters)
 let lastRunIds = [];                                          // ids of the previous run, so 'Play again' draws fresh words
 let ready = false, running = false, finishing = false, rafId = null, tickId = null, timers = new Set();
 let bootPromise = null, bootGeneration = 0, trackingPromise = null, modelsPromise = null, labelsPromise = null;
-let words = [], targets = [], targetIndex = 0, misses = 0, heldSince = 0, wrongSince = 0, wrongLabel = '', lastMissAt = 0;
+let words = [], targets = [], targetIndex = 0, misses = 0, heldSince = 0, lastGoodAt = 0, wrongSince = 0, wrongLabel = '', lastMissAt = 0;
 let startedAt = 0, wordLog = [], xpSessionP = Promise.resolve(null);
 let locked = false, holdTile = null;   // locked: short pause after a finished word so the learner sees it completed
 const currentTarget = () => targets[targetIndex] || null;
@@ -342,13 +345,14 @@ function detectStatic(left, right, face, pose, anyHandPresent, now, fresh = true
   const result = classifyGesture(left, right, face, target.allowedLabels, pose, target.signId);
   if (result?.matched && result.label === target.signId) {
     if (!heldSince) heldSince = now;
+    lastGoodAt = now;
     if (now - heldSince >= HOLD_MS) acceptTarget();
     return;
   }
-  heldSince = 0;
+  if (heldSince && now - lastGoodAt > HOLD_GRACE_MS) heldSince = 0;
   if (result?.matched && result.label && result.label !== target.signId) {
     if (wrongLabel !== result.label) { wrongLabel = result.label; wrongSince = now; }
-    if (now - wrongSince >= 700) { recordMiss(result.label); wrongSince = now; }
+    if (now - wrongSince >= WRONG_HOLD_MS) { recordMiss(result.label); wrongSince = now; }
   } else { wrongSince = 0; wrongLabel = ''; }
 }
 

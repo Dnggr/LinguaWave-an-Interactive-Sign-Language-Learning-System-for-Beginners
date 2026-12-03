@@ -216,7 +216,8 @@
     body.innerHTML = youHtml(data, game)
       + (data.rows.length >= 3 ? podiumHtml(data.rows, game) : '')
       + `<div class="gl-table">${head}<ol class="lb-list">${data.rows.map((r) => gameRowHtml(r, game)).join('')}</ol></div>`
-      + (data.capped && data.rows.length >= 50 ? `<p class="lb-note">Showing the top ${data.rows.length}.</p>` : '');
+      + (data.capped && data.rows.length >= 50 ? `<p class="lb-note">Showing the top ${data.rows.length}.</p>` : '')
+      + `<p class="lb-note"><a href="${esc(game.page)}">Play ${esc(game.label)}</a></p>`;
   }
 
   function renderGameError(e) {

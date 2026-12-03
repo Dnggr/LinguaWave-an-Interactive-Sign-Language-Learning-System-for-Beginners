@@ -327,6 +327,33 @@ function initPage() {
   window.addEventListener('pageshow', (e) => { if (e.persisted) renderDashboard(); });
 }
 
+// XP level strip; LWXP is a module that may load after this classic script, hence lwxp-ready.
+function renderXpStrip() {
+  const el = document.getElementById('dash-xp');
+  if (!el) return;
+  const draw = (xp) => {
+    const X = window.LWXP, p = X.levelProgress(xp || 0), tier = X.tierOf(p.level);
+    el.style.setProperty('--tier', tier.color);
+    el.innerHTML = `
+      <a class="dash-xp__level" href="profile.html">Level ${p.level} <span>${escapeHtml(tier.name)}</span></a>
+      <div class="dash-xp__bar"><div class="xp-bar" role="progressbar" aria-label="Progress to next level" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${p.pct}"><i style="--p:${p.pct / 100}"></i></div></div>
+      <span class="dash-xp__text">${p.maxed ? 'Max level' : `${p.into} / ${p.need} XP`}</span>`;
+    el.hidden = false;
+  };
+  const init = async () => {
+    const X = window.LWXP;
+    if (!X?.getMyState) return;
+    try {
+      const st = await X.getMyState();
+      if (!st && !window.LWAuth?.getCurrentUser?.()) return;   // guest: no XP; a new account has no xpState yet and starts at Level 1
+      draw(st?.xp);
+      X.onUpdate((res) => { if (typeof res?.xp === 'number') draw(res.xp); });
+    } catch (e) { console.warn('[dashboard] XP strip unavailable:', e); }
+  };
+  if (window.LWXP) init(); else document.addEventListener('lwxp-ready', init, { once: true });
+}
+renderXpStrip();
+
 if (document.readyState === 'loading') {
   document.addEventListener('DOMContentLoaded', initPage);
 } else {
