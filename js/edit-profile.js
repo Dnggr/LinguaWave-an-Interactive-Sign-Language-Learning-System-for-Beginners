@@ -28,80 +28,8 @@ function setBusy(button, busy, busyLabel, idleLabel) {
   button.textContent = busy ? busyLabel : idleLabel;
 }
 
-// window.LWConfirmGuard(message, seconds?) -> Promise<boolean>; own copy of settings-page.js's modal (separate DOM).
-// Falls back to window.confirm() if the markup is missing. Delete Account passes the longer countdown.
-var GUARD_COUNTDOWN_SECONDS = 5;
+// Delete Account uses a longer LWConfirmGuard countdown than the default 5s.
 var DELETE_COUNTDOWN_SECONDS = 10;
-
-function initConfirmGuardModal() {
-  var overlay    = document.getElementById('guard-confirm-modal');
-  var messageEl  = document.getElementById('guard-confirm-message');
-  var confirmBtn = document.getElementById('guard-confirm-btn');
-  var cancelBtn  = document.getElementById('guard-confirm-cancel');
-  var modalEl    = overlay ? overlay.querySelector('.modal') : null;
-
-  var countdownTimer = null;
-  var resolveActive = null;
-
-  function onKeydown(e) {
-    if (e.key === 'Escape') settle(false);
-  }
-
-  function stopCountdown() {
-    if (countdownTimer) {
-      clearInterval(countdownTimer);
-      countdownTimer = null;
-    }
-  }
-
-  function settle(result) {
-    stopCountdown();
-    document.removeEventListener('keydown', onKeydown);
-    overlay.hidden = true;
-    var resolve = resolveActive;
-    resolveActive = null;
-    if (resolve) resolve(result);
-  }
-
-  if (overlay && messageEl && confirmBtn && cancelBtn) {
-    confirmBtn.addEventListener('click', function () {
-      if (confirmBtn.disabled) return; // countdown hasn't finished
-      settle(true);
-    });
-    cancelBtn.addEventListener('click', function () { settle(false); });
-    // Backdrop click deliberately does NOT dismiss, so a stray click can't confirm or drop an account change.
-
-    window.LWConfirmGuard = function confirmGuard(message, seconds) {
-      return new Promise(function (resolve) {
-        resolveActive = resolve;
-        messageEl.textContent = message;
-        overlay.hidden = false;
-        if (modalEl) modalEl.focus();
-        document.addEventListener('keydown', onKeydown);
-
-        var remaining = (seconds > 0) ? Math.floor(seconds) : GUARD_COUNTDOWN_SECONDS;
-        confirmBtn.disabled = true;
-        confirmBtn.textContent = 'Confirm (' + remaining + ')';
-        stopCountdown();
-        countdownTimer = setInterval(function () {
-          remaining -= 1;
-          if (remaining <= 0) {
-            stopCountdown();
-            confirmBtn.disabled = false;
-            confirmBtn.textContent = 'Confirm';
-          } else {
-            confirmBtn.textContent = 'Confirm (' + remaining + ')';
-          }
-        }, 1000);
-      });
-    };
-  } else {
-    console.warn('[edit-profile.js] #guard-confirm-modal markup not found — falling back to window.confirm().');
-    window.LWConfirmGuard = function confirmGuard(message) {
-      return Promise.resolve(window.confirm(message));
-    };
-  }
-}
 
 // Mirrors auth.js's 30-char name cap (maxlength alone isn't enough).
 var MAX_NAME_LENGTH = 30;
@@ -588,7 +516,6 @@ function initAvatarPicker() {
 function initEditProfilePage() {
   var user = window.LWAuth && window.LWAuth.getCurrentUser();
   if (!user) return; // requireAuth() (this page's own inline script) is already sending them to login
-  initConfirmGuardModal();
   initAvatarPicker();
   initNameForm(user);
   // initEmailForm() is not called: the Change Email card is commented out in pages/edit-profile.html.

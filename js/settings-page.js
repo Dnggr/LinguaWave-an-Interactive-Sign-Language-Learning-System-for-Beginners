@@ -59,80 +59,6 @@ function initMissionsDevBlock() {
   });
 }
 
-// window.LWConfirmGuard(message) -> Promise<boolean>; Confirm is disabled for a 5s countdown. Needs #guard-confirm-modal,
-// #guard-confirm-message, #guard-confirm-btn, #guard-confirm-cancel; falls back to window.confirm() if missing.
-const GUARD_COUNTDOWN_SECONDS = 5;
-
-function initConfirmGuardModal() {
-  const overlay    = document.getElementById('guard-confirm-modal');
-  const messageEl  = document.getElementById('guard-confirm-message');
-  const confirmBtn = document.getElementById('guard-confirm-btn');
-  const cancelBtn  = document.getElementById('guard-confirm-cancel');
-  const modalEl    = overlay?.querySelector('.modal');
-
-  let countdownTimer = null;
-  let resolveActive   = null;
-
-  function onKeydown(e) {
-    if (e.key === 'Escape') settle(false);
-  }
-
-  function stopCountdown() {
-    if (countdownTimer) {
-      clearInterval(countdownTimer);
-      countdownTimer = null;
-    }
-  }
-
-  function settle(result) {
-    stopCountdown();
-    document.removeEventListener('keydown', onKeydown);
-    overlay.hidden = true;
-    const resolve = resolveActive;
-    resolveActive = null;
-    if (resolve) resolve(result);
-  }
-
-  if (overlay && messageEl && confirmBtn && cancelBtn) {
-    confirmBtn.addEventListener('click', () => {
-      if (confirmBtn.disabled) return; // countdown hasn't finished
-      settle(true);
-    });
-    cancelBtn.addEventListener('click', () => settle(false));
-    // Backdrop click deliberately does NOT dismiss; only Cancel or Escape do.
-
-    window.LWConfirmGuard = function confirmGuard(message) {
-      return new Promise((resolve) => {
-        resolveActive = resolve;
-        messageEl.textContent = message;
-        overlay.hidden = false;
-        modalEl?.focus();
-        document.addEventListener('keydown', onKeydown);
-
-        let remaining = GUARD_COUNTDOWN_SECONDS;
-        confirmBtn.disabled = true;
-        confirmBtn.textContent = 'Confirm (' + remaining + ')';
-        stopCountdown();
-        countdownTimer = setInterval(() => {
-          remaining -= 1;
-          if (remaining <= 0) {
-            stopCountdown();
-            confirmBtn.disabled = false;
-            confirmBtn.textContent = 'Confirm';
-          } else {
-            confirmBtn.textContent = 'Confirm (' + remaining + ')';
-          }
-        }, 1000);
-      });
-    };
-  } else {
-    console.warn('[settings-page.js] #guard-confirm-modal markup not found — falling back to window.confirm().');
-    window.LWConfirmGuard = function confirmGuard(message) {
-      return Promise.resolve(window.confirm(message));
-    };
-  }
-}
-
 // Session cache first, then one getAvatar() once auth is ready (cache may be stale or lack `avatar`).
 function initProfileAvatar() {
   const slot = document.getElementById('settings-avatar-initial');
@@ -162,7 +88,6 @@ function initProfileAvatar() {
 function initSettingsPage() {
   const prefs = loadPrefs();
 
-  initConfirmGuardModal();
   initProfileAvatar();
   initThemeSelect();
   initMissionsDevBlock();

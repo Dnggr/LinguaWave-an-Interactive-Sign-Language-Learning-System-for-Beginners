@@ -32,6 +32,7 @@
     LWAuth.requireAuth('../index.html');
   });
   </script>
+  <link rel="stylesheet" href="../css/confirm-modal.css" />
   <style>
     .profile-card { display: flex; align-items: center; gap: var(--space-6); flex-wrap: wrap; }
     .profile-card__avatar { width: 72px; height: 72px; flex-shrink: 0; }
@@ -45,30 +46,6 @@
     }
     .pref-row:last-child { border-bottom: none; }
     .pref-row__label { font-size: var(--fs-sm); font-weight: 600; color: var(--clr-text); }
-
-    .modal-overlay {
-      position: fixed; inset: 0;
-      /* Deliberately not --backdrop (that is the navbar's light frosted tint); this is a theme-independent scrim. */
-      background: rgba(15, 23, 42, 0.55);
-      display: flex; align-items: center; justify-content: center;
-      padding: var(--space-4);
-      z-index: 1000;
-    }
-    .modal-overlay[hidden] { display: none; }
-    .modal {
-      background: var(--clr-surface);
-      border: 1px solid var(--clr-border);
-      border-radius: var(--radius-xl);
-      box-shadow: var(--shadow-card);
-      max-width: 480px; width: 100%; max-height: 90vh; overflow-y: auto;
-      padding: var(--space-6);
-    }
-    .modal:focus { outline: none; }
-    .modal__head { display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--space-4); }
-    .modal--guard { max-width: 400px; }
-    .modal--guard p { font-size: var(--fs-sm); color: var(--clr-text); margin: 0 0 var(--space-5); overflow-wrap: anywhere; }
-    .modal__actions { display: flex; justify-content: flex-end; gap: var(--space-3); }
-    .modal__actions .btn--danger { min-width: 8.5em; }
   </style>
   <!-- Role guard: admin -> admin pages only, learners -> out of admin pages. Keep synchronous, in <head>. -->
   <script src="../js/role-guard.js"></script>
@@ -229,6 +206,7 @@
   <script defer src="../js/missions.js"></script>
   <script src="../js/tour.js"></script>
   <script src="../js/avatars.js"></script>
+  <script src="../js/confirm-modal.js"></script>
   <script src="../js/settings-page.js"></script>
 </body>
 </html>
