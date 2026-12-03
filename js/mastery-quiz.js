@@ -10,6 +10,8 @@ const SAMPLE_CATEGORY_GROUPS = [
   'clothing_belongings', 'people_places_time', 'having_a_conversation',
 ];
 const MAX_QUESTIONS = 15;
+// Tiny missions (1-2 signs) are topped up to this many questions with signs from earlier missions in the same chapter.
+const MIN_QUESTIONS = 4;
 const MAX_REVIEW_QUESTIONS = 10;
 const isReviewMode = () => new URLSearchParams(window.location.search).get('review') === 'due';
 const AUTO_ADVANCE_DELAY_MS = 1500;
@@ -39,12 +41,12 @@ function mediaBlockHtml(sign) {
   return `
     <div class="lesson-media">
       <video class="lesson-media__video" autoplay muted loop playsinline
-             onerror="var m=this.closest('.lesson-media'); if (!m) return; var v=m.querySelector('.lesson-media__video'); var f=m.querySelector('.lesson-media__fallback'); if (v) v.style.display='none'; if (f) f.style.display='flex';">
+             onerror="var m=this.closest('.lesson-media'); if (!m) return; var v=m.querySelector('.lesson-media__video'); var f=m.querySelector('.lesson-media__fallback'); if (v) v.style.display='none'; if (f) f.style.display='flex'; var i=f&&f.querySelector('img[data-src]'); if (i) { if (i.dataset.src) { i.src=i.dataset.src; } else { i.style.display='none'; f.classList.add('lesson-media__fallback--text-only'); } i.removeAttribute('data-src'); }">
         <source src="${safeVideo}" type="video/mp4"
-                onerror="var m=this.closest('.lesson-media'); if (!m) return; var v=m.querySelector('.lesson-media__video'); var f=m.querySelector('.lesson-media__fallback'); if (v) v.style.display='none'; if (f) f.style.display='flex';">
+                onerror="var m=this.closest('.lesson-media'); if (!m) return; var v=m.querySelector('.lesson-media__video'); var f=m.querySelector('.lesson-media__fallback'); if (v) v.style.display='none'; if (f) f.style.display='flex'; var i=f&&f.querySelector('img[data-src]'); if (i) { if (i.dataset.src) { i.src=i.dataset.src; } else { i.style.display='none'; f.classList.add('lesson-media__fallback--text-only'); } i.removeAttribute('data-src'); }">
       </video>
       <div class="lesson-media__fallback">
-        <img class="lesson-media__img" alt="${safeTitle}" src="${safeImage}"
+        <img class="lesson-media__img" alt="${safeTitle}" data-src="${safeImage}"
              onerror="this.style.display='none'; this.parentElement.classList.add('lesson-media__fallback--text-only');">
         <p class="lesson-media__hint text-muted" data-video-path="${safeVideo || ''}">
           The video for this sign isn't available yet, so here's the sign name instead.
@@ -126,19 +128,33 @@ function buildQuizQuestions(mission) {
   const missed = (id) => { const r = window.LWMissions.getSignReview?.(id); return !!(r && r.box === 0 && r.misses > 0); };
   const ordered = shuffled.filter(missed).concat(shuffled.filter((id) => !missed(id)));
   const picked = shuffleDeterministic(ordered.slice(0, Math.min(MAX_QUESTIONS, ordered.length)), `${mission.id}_order_${getQuizAttemptSeed()}`);
-  const categorySignIds = window.LWMissions.getCategorySigns(mission.level, mission.category);
+  const asked = picked.map((signId) => ({ signId, source: mission }));
+  if (asked.length < MIN_QUESTIONS) {
+    const all = window.LWMissions.getAllMissions();
+    const earlier = all.slice(0, all.findIndex((m) => m.id === mission.id))
+      .filter((m) => m.categoryGroup === mission.categoryGroup).reverse();
+    const have = new Set(picked);
+    for (const m of earlier) {
+      for (const signId of shuffleDeterministic(uniqueSignIds(m), `${m.id}_topup_${getQuizAttemptSeed()}`)) {
+        if (asked.length >= MIN_QUESTIONS) break;
+        if (!have.has(signId)) { have.add(signId); asked.push({ signId, source: m }); }
+      }
+      if (asked.length >= MIN_QUESTIONS) break;
+    }
+  }
 
-  return picked.map((signId) => {
-    const count = questionOptionCount(mission, signId);
-    const cacheKey = `${mission.id}::${signId}`;
+  return asked.map(({ signId, source }) => {
+    const count = questionOptionCount(source, signId);
+    const cacheKey = `${mission.id}::${source.id}::${signId}`;
     let built = quizOptionsCache.get(cacheKey);
     if (!built) {
+      const categorySignIds = window.LWMissions.getCategorySigns(source.level, source.category);
       built = (window.LWMissionsLoop && typeof window.LWMissionsLoop.buildRecognizeOptions === 'function')
-        ? window.LWMissionsLoop.buildRecognizeOptions(mission.level, signId, categorySignIds, count, true)
+        ? window.LWMissionsLoop.buildRecognizeOptions(source.level, signId, categorySignIds, count, true)
         : { correct: signId, options: [signId] };
       quizOptionsCache.set(cacheKey, built);
     }
-    return { signId, level: mission.level, correct: built.correct, options: built.options.slice() };
+    return { signId, level: source.level, correct: built.correct, options: built.options.slice() };
   });
 }
 

@@ -5,8 +5,6 @@
   const STORE_KEY     = 'lw_progress_v3';
   const LEVEL_ORDER    = ['basic', 'medium', 'intermediate'];
   const PASS_THRESHOLD = 0.80;
-  // Legacy: no page calls isCategoryUnlocked() any more; locking belongs to the LWMissions chapter rules.
-  const DEBUG_UNLOCK_ALL = true;
   function loadStore() {
     try { return JSON.parse(localStorage.getItem(STORE_KEY) || '{}'); }
     catch (e) { console.warn('[progress.js] corrupt store, resetting', e); return {}; }
@@ -205,28 +203,12 @@
       });
     return out;
   }
-  // Data-driven: any UNITS_V2 entry with gated: true.
-  function getOrderedGates() {
-    const units = window.LWMissions?.getUnits?.() ?? [];
-    return units.filter(u => u.kind === 'interactive' && u.gated === true);
-  }
-  function gatesClearedBefore(unitOrder) {
-    return getOrderedGates()
-      .filter(g => g.order < unitOrder)
-      .every(g => !!getUnitAssessment(g.id)?.passed);
-  }
-  // Unlocked if every gated unit before it passed and it is first in the flat cross-unit chain or the previous live category passed.
-  // `level` is unused; kept for call-site compatibility.
+  // Locking belongs to the LWMissions chapter rules; this only delegates. `level` is unused; kept for call-site compatibility.
   function isCategoryUnlocked(level, categoryId) {
-    if (DEBUG_UNLOCK_ALL) return true;
-    const cat = (window.LWMissions?.content?.CATEGORIES ?? []).find(c => c.id === categoryId);
-    if (cat && !gatesClearedBefore(cat.unit)) return false;
-    const chain = getOrderedLiveCategories();
-    const idx   = chain.findIndex(c => c.id === categoryId);
-    if (idx <= 0) return true;
-    const prevCat  = chain[idx - 1];
-    const prevProg = getCategoryProgress(prevCat.level, prevCat.id);
-    return !!prevProg.assessment?.passed;
+    const M = window.LWMissions;
+    const mission = M?.getMissionForCategory?.(categoryId);
+    if (!mission) return true;
+    return M.getMissionStatus(mission, M.getAllMissions()) !== 'locked';
   }
   // Levels are never locked (product decision); only categories are gated.
   function isLevelUnlocked(_level) {

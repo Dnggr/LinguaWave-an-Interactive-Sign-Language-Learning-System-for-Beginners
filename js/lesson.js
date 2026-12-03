@@ -66,7 +66,8 @@ function mediaBlockHtml(sign) {
 
   // onerror goes on each <source>: Chromium fires 'error' on the failing <source> (non-bubbling); only the last one shows the fallback.
   // <video> also gets a handler: undecodable files (e.g. HEVC) fire 'error' on <video>, never on <source>.
-  const showFallback = `var m=this.closest('.lesson-media'); if (!m) return; var v=m.querySelector('.lesson-media__video'); var f=m.querySelector('.lesson-media__fallback'); if (v) v.style.display='none'; if (f) f.style.display='flex';`;
+  // The fallback image loads only once the video fails (data-src), so a working video never requests it.
+  const showFallback = `var m=this.closest('.lesson-media'); if (!m) return; var v=m.querySelector('.lesson-media__video'); var f=m.querySelector('.lesson-media__fallback'); if (v) v.style.display='none'; if (f) f.style.display='flex'; var i=f&&f.querySelector('img[data-src]'); if (i) { if (i.dataset.src) { i.src=i.dataset.src; } else { i.style.display='none'; f.classList.add('lesson-media__fallback--text-only'); } i.removeAttribute('data-src'); }`;
   const onErr = `if (this.nextElementSibling) return; ${showFallback}`;
   const sources = (urls.length ? urls : ['']).map((u) =>
     `<source src="${escapeHtml(u)}" type="video/mp4" onerror="${onErr}">`).join('');
@@ -77,7 +78,7 @@ function mediaBlockHtml(sign) {
 
       </video>
       <div class="lesson-media__fallback">
-        <img class="lesson-media__img" alt="${safeTitle}" src="${safeImage}"
+        <img class="lesson-media__img" alt="${safeTitle}" data-src="${safeImage}"
              onerror="this.style.display='none'; this.parentElement.classList.add('lesson-media__fallback--text-only');">
         <p class="lesson-media__hint text-muted" data-video-path="${safeVideo}">
           The video for this sign isn't available yet, so here's the written description instead.
@@ -324,15 +325,30 @@ function showContextStep(mission, index, item, plan) {
     <p class="lesson-stage-label">Try it yourself</p>
     <p class="lesson-prompt">${escapeHtml(plan.contextPrompt || '')}</p>
     <p class="text-muted">This step isn\u2019t graded. Sign it with your hands, then continue when you\u2019re ready.</p>
+    <div class="lesson-produce" id="lesson-produce" hidden></div>
     <div class="lesson-actions">
       <button type="button" class="btn btn--primary btn--lg" id="lesson-continue">Continue</button>
     </div>
   `;
   el.appendChild(wrap);
   wrap.scrollIntoView({ behavior: (window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches || document.documentElement?.classList?.contains('lw-force-reduced-motion')) ? 'auto' : 'smooth', block: 'end' });
+  let stopProduce = null;
+  mountProduce(wrap.querySelector('#lesson-produce'), mission, item, (stop) => { stopProduce = stop; });
   document.getElementById('lesson-continue').addEventListener('click', () => {
+    if (stopProduce) stopProduce();
     completeAndAdvance(mission, index, item);
   });
+}
+
+// Shows the optional camera check only for static, trained signs; any load failure just leaves it hidden.
+function mountProduce(slot, mission, item, onMounted) {
+  if (!slot || !item.signId) return;
+  import('./lesson-produce.js').then(async (m) => {
+    if (!slot.isConnected || !(await m.canProduce(item.signId))) return;
+    const sign = window.LWMissions.getSign(mission.level, item.signId, mission.category);
+    onMounted(m.mountProduceCheck(slot, item.signId, (sign && sign.title) || item.signId));
+    slot.hidden = false;
+  }).catch((e) => console.warn('[lesson] camera check unavailable:', e));
 }
 
 function renderQuizHandoff(mission) {

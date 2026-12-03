@@ -1,5 +1,6 @@
 import { SENTENCES } from './construct-sentences.js';
 import { reportScore, createTimers, withTimeout, shuffle, appendBadgeChips } from './game-common.js';
+import { CONSTRUCT_MISS_PENALTY_MS, constructRankedTimeMs } from './game-scores-core.mjs';
 
 const $ = (id) => document.getElementById(id);
 const root = $('cs');
@@ -434,14 +435,16 @@ function finish() {
   setPhase('done'); tick();
   document.querySelector('.cs-progress')?.style.setProperty('--p', 1);
   const total = rounds.length, accuracy = Math.round(total / (total + misses) * 100);
-  $('cs-summary').textContent = `Difficulty: ${DIFFICULTY[runDifficulty].label} · Time: ${formatTime(playMs)} · Sentences: ${total} · Misses: ${misses} · Accuracy: ${accuracy}%`;
+  const rankedMs = constructRankedTimeMs(playMs, misses);
+  const penalty = misses ? ` · Ranked time: ${formatTime(rankedMs)} (+${CONSTRUCT_MISS_PENALTY_MS / 1000}s × ${misses} ${misses === 1 ? 'miss' : 'misses'})` : '';
+  $('cs-summary').textContent = `Difficulty: ${DIFFICULTY[runDifficulty].label} · Time: ${formatTime(playMs)}${penalty} · Sentences: ${total} · Misses: ${misses} · Accuracy: ${accuracy}%`;
   $('cs-result').hidden = false;
   $('cs-start').hidden = false; $('cs-start').disabled = false; $('cs-quit').disabled = true;
   $('cs-all').hidden = !lastLearnedOnly || lastEligible >= ROUND_COUNT;
   setStatus('Run complete.');
   void reportXp();
-  // Leaderboard: finished runs only (finish() is not reached on Quit). Time + difficulty are the ranking keys.
-  if (runCountsXp) void reportScore('construct', runDifficulty, { timeMs: playMs, misses });
+  // Leaderboard: finished runs only (finish() is not reached on Quit). Ranked time includes the miss penalty.
+  if (runCountsXp) void reportScore('construct', runDifficulty, { timeMs: rankedMs, misses });
 }
 
 function toIdle(message) {

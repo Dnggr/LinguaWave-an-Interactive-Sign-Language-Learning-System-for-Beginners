@@ -1464,3 +1464,13 @@ body:has(.streak-dialog[open]) { overflow: hidden; }
 .cam-check:not([data-live="1"]) .cam-check__view video { visibility: hidden; }
 html.lw-camera-unmirrored .cam-check__view video { transform: none; }
 @media (max-width: 900px) { .cam-check { grid-template-columns: 1fr; } }
+
+/* Optional lesson camera check (js/lesson-produce.js). */
+.lesson-produce { margin: var(--space-4) 0; }
+.lesson-produce__panel { display: grid; gap: var(--space-2); max-width: 420px; }
+.lesson-produce__view { position: relative; aspect-ratio: 4 / 3; border-radius: var(--radius-md); background: var(--clr-surface-2); overflow: hidden; }
+.lesson-produce__view video, .lesson-produce__view canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); }
+.lesson-produce__status { font-size: var(--fs-sm); color: var(--clr-text-muted); margin: 0; }
+.lesson-produce__status[data-state="ok"] { color: var(--clr-success); font-weight: 600; }
+.lesson-produce__status[data-state="warn"] { color: var(--clr-yellow); }
+.lesson-produce__stop { justify-self: start; }

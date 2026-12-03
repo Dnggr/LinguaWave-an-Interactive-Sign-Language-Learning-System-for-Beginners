@@ -2038,6 +2038,17 @@ function handleAssessmentFrame(result) {
     debounceCount = 0;
   }
 
+  // A label from outside this mission is model noise, not a real attempt: it never costs a try.
+  if (result.label !== currentSign && signOrder.length > 1 && !signOrder.includes(result.label)) {
+    showFeedback(`That didn't look like a sign from this lesson. Keep trying ${currentSign}.`, 'confirming');
+    if (isMotion) {
+      resetMotionBuffer();
+      clearTimeout(getReadyTimer);
+      getReadyTimer = setTimeout(() => { if (mode === 'assessment' && quizSigns[quizIdx] === currentSign) startMotionRecording(); }, 1600);
+    }
+    return;
+  }
+
   enterCooldown(1500);
   clearTimeout(promptTimer);
   if (isMotion) resetMotionBuffer();

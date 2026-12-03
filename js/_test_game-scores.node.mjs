@@ -108,5 +108,9 @@ eq(['0', 999, 1000, 42300, 59999, 60000, 3725000].map((n) => C.formatTime(n)),
    ['00:00.0', '00:00.9', '00:01.0', '00:42.3', '00:59.9', '01:00.0', '62:05.0'], 'formatTime');
 check(C.formatTime(-5) === '00:00.0' && C.formatTime(NaN) === '00:00.0', 'formatTime clamps junk to zero');
 
+eq(C.constructRankedTimeMs(42000, 0), 42000, 'construct: no misses, no penalty');
+eq(C.constructRankedTimeMs(42000, 3), 42000 + 3 * C.CONSTRUCT_MISS_PENALTY_MS, 'construct: penalty per miss');
+eq(C.constructRankedTimeMs(C.MAX_TIME_MS - 1000, 9), C.MAX_TIME_MS, 'construct: ranked time clamps to MAX_TIME_MS (rules cap)');
+
 console.log(`${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

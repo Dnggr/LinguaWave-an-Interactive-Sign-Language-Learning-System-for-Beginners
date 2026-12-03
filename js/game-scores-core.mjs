@@ -1,19 +1,22 @@
 // Board = game + existing difficulty: construct easy|medium|hard, wall 9|15|21, timeAttack fingerspell (single board).
-// Ranking (lower is better): construct time -> earliest -> uid; wall/timeAttack time -> misses -> earliest -> uid.
+// Ranking (lower is better): construct time (+3 s per miss, baked into timeMs) -> earliest -> uid; wall/timeAttack time -> misses -> earliest -> uid.
 
 export const GAME_VERSION = 1;               // bump if a game's scoring changes in a way old results can't be compared to
 export const MIN_TIME_MS = 1000;             // firestore.rules enforces the same bounds
 export const MAX_TIME_MS = 3600000;
 export const MAX_MISSES = 500;
+// Construct ranks on time + this much per wrong check; the submitted timeMs already includes it (clamped to MAX_TIME_MS).
+export const CONSTRUCT_MISS_PENALTY_MS = 3000;
+export const constructRankedTimeMs = (playMs, misses) => Math.min(MAX_TIME_MS, Math.round(playMs) + Math.max(0, misses | 0) * CONSTRUCT_MISS_PENALTY_MS);
 export const TIME_ATTACK_RUN_LENGTH = 4;     // Time Attack fingerspells 4 random words (one each of 3, 4, 7 and 9 letters = 23 letters); only runs with all 4 are ranked
 
 export const GAMES = {
   construct: {
     label: 'Construct',
-    blurb: 'Fastest completion time by difficulty.',
+    blurb: 'Fastest completion time by difficulty; each wrong check adds 3 seconds.',
     icon: 'lc_puzzle',
     page: 'construct-sentence.html',
-    ranksOnMisses: false,        // spec: Construct is time first, then a consistent tie-breaker (NOT misses)
+    ranksOnMisses: false,        // misses are already in timeMs as a penalty, so they are not a second tie-breaker
     showMisses: false,
     difficultyLabel: 'Difficulty',
     boards: [
@@ -21,7 +24,7 @@ export const GAMES = {
       { id: 'medium', label: 'Medium', icon: 'flame' },
       { id: 'hard',   label: 'Hard',   icon: 'zap' },
     ],
-    note: 'Each difficulty has its own ranking; practice runs with all signs are not ranked. Faster is better.',
+    note: 'Each difficulty has its own ranking; practice runs with all signs are not ranked. Ranked time = your time + 3 seconds per wrong check.',
   },
   timeAttack: {
     label: 'Time Attack',
