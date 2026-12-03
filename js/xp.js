@@ -2,7 +2,7 @@
 // functions/ XP is legacy and not deployed. js/xp-config.js is display-only; economy changes go in js/xp-engine.mjs.
 import { auth, db, doc, getDoc, collection, getDocs, query, orderBy } from './auth.js';
 import { limit, where, runTransaction, serverTimestamp } from 'https://www.gstatic.com/firebasejs/12.16.0/firebase-firestore.js';
-import { SIGN_DICTIONARY } from './dictionary.js';
+import { SIGN_DICTIONARY } from './engine/dictionary.js';
 import * as E from './xp-engine.mjs';
 const CFG = {
   MAX_LEVEL: E.CONFIG.MAX_LEVEL,

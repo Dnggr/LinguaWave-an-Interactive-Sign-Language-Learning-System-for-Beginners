@@ -63,9 +63,9 @@ const LOGIN_PAGE_URL = new URL('../index.html', import.meta.url).href;
 const VERIFY_PAGE_URL = new URL('../pages/verify-email.html', import.meta.url).href;
 /* Admin "Reset progress" deletes Firestore progress/XP and stamps users/{uid}.progressResetAt (admin-only field).
  * A different stamp than last seen => wipe LOCAL copies so they can't be pushed back up.
- * Keep this key list in sync with js/progress.js, js/missions.js, js/game.js, js/xp.js. */
+ * Keep this key list in sync with js/engine/progress.js, js/missions.js, js/game.js, js/xp.js. */
 const LOCAL_LEARNING_KEYS = [
-  'lw_progress_v3',            // js/progress.js
+  'lw_progress_v3',            // js/engine/progress.js
   'lw_missions_progress_v1',   // js/missions.js
   'lw_missions_streak_v1',
   'lw_missions_hearts_v1',

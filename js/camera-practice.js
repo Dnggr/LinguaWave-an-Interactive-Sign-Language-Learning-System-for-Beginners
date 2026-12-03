@@ -565,92 +565,7 @@ function wireSidebarProgressCapture(el) {
 
 // Sidebar search sits above #course-sidebar in a shared .sbq-col wrapper. It never edits the outline (hides it while a query is active).
 // Results come from window.LWMissions data, not the DOM (multi-category units only render the current category's rows); rows reuse sidebarSignRow().
-// Styles are injected once as #lw-sidebar-search-css; classes are all `sbq*`.
-const SIDEBAR_SEARCH_CSS = `
-.sbq-col { display: block; box-sizing: border-box; }
-.sbq { --sbq-accent: var(--clr-accent, #4da3ff); --sbq-line: var(--clr-border, rgba(148,163,184,.28)); --sbq-muted: var(--clr-text-muted, #8fa0c2);
-  padding: 0 0 var(--space-3, 12px); }
-.sbq [hidden], .sbq-results[hidden], .course-sidebar__outline[hidden] { display: none !important; }
-
-.sbq__field { position: relative; display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 8px 0 14px;
-  border: 1px solid var(--sbq-line); border-radius: 14px; cursor: text;
-  background: color-mix(in srgb, currentColor 5%, transparent);
-  transition: border-color .18s ease, box-shadow .18s ease, background .18s ease; }
-.sbq__field:hover { border-color: color-mix(in srgb, var(--sbq-accent) 40%, var(--sbq-line)); }
-.sbq__field:focus-within { border-color: var(--sbq-accent);
-  background: color-mix(in srgb, var(--sbq-accent) 7%, transparent);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--sbq-accent) 20%, transparent),
-              0 10px 24px -12px color-mix(in srgb, var(--sbq-accent) 80%, transparent); }
-
-.sbq__icon { display: flex; flex: none; color: var(--sbq-muted);
-  transition: color .18s ease, transform .3s cubic-bezier(.3, 1.5, .5, 1); }
-.sbq__field:focus-within .sbq__icon { color: var(--sbq-accent); transform: scale(1.1) rotate(-10deg); }
-
-.sbq .sbq__input { flex: 1; min-width: 0; width: auto; height: 100%; margin: 0; padding: 0; border: 0; border-radius: 0;
-  outline: 0; box-shadow: none; background: transparent; color: inherit;
-  font: inherit; font-size: 15px; font-weight: 500; letter-spacing: .005em;
-  -webkit-appearance: none; appearance: none; }
-.sbq .sbq__input:focus { outline: 0; box-shadow: none; border: 0; background: transparent; }
-.sbq .sbq__input::placeholder { color: var(--sbq-muted); font-weight: 400; opacity: 1; }
-.sbq .sbq__input::-webkit-search-cancel-button, .sbq .sbq__input::-webkit-search-decoration { display: none; }
-@media (pointer: coarse) { .sbq .sbq__input { font-size: 16px; } }   /* 16px stops iOS zoom-on-focus */
-
-.sbq-kbd { box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; min-width: 22px; height: 22px; padding: 0 6px;
-  font: 600 11px/1 'JetBrains Mono', ui-monospace, monospace; color: var(--sbq-muted);
-  border: 1px solid var(--sbq-line); border-bottom-width: 2px; border-radius: 6px; }
-.sbq__field .sbq-kbd { transition: opacity .15s ease; }
-.sbq__field:focus-within .sbq-kbd, .sbq.is-filled .sbq__field .sbq-kbd { display: none; }
-@media (hover: none) { .sbq__field .sbq-kbd { display: none; } }
-
-.sbq__clear { box-sizing: border-box; display: none; flex: none; place-items: center; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 50%;
-  color: inherit; cursor: pointer; background: color-mix(in srgb, currentColor 12%, transparent);
-  transition: background .15s ease, transform .15s ease; }
-.sbq.is-filled .sbq__clear { display: grid; }
-.sbq__clear:hover { background: color-mix(in srgb, var(--sbq-accent) 28%, transparent); transform: scale(1.08); }
-.sbq__clear:focus-visible { outline: 2px solid var(--sbq-accent); outline-offset: 2px; }
-
-.sbq-results { --sbq-accent: var(--clr-accent, #4da3ff); --sbq-line: var(--clr-border, rgba(148,163,184,.28)); --sbq-muted: var(--clr-text-muted, #8fa0c2);
-  padding: 2px 0 var(--space-3, 12px); }
-.sbq-meta { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 14px 8px;
-  font: 600 11px/1 'JetBrains Mono', ui-monospace, monospace; letter-spacing: .08em; text-transform: uppercase; color: var(--sbq-muted); }
-.sbq-meta b { color: var(--sbq-accent); font-weight: 700; }
-.sbq-meta__hint { display: inline-flex; align-items: center; gap: 6px; letter-spacing: .04em; }
-@media (hover: none) { .sbq-meta__hint { display: none; } }
-
-.sbq-group { margin-bottom: var(--space-2, 8px); }
-.sbq-group__title { display: flex; align-items: center; gap: 10px; padding: 8px 14px 6px;
-  font: 600 11px/1.2 'JetBrains Mono', ui-monospace, monospace; letter-spacing: .08em; text-transform: uppercase; color: var(--sbq-muted); }
-.sbq-group__title::before { content: ""; flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--sbq-accent);
-  box-shadow: 0 0 8px color-mix(in srgb, var(--sbq-accent) 80%, transparent); }
-.sbq-group__title::after { content: ""; flex: 1; height: 1px; background: var(--sbq-line); }
-
-.sbq-results mark { padding: 0; color: var(--sbq-accent); font-weight: 700; background: linear-gradient(var(--sbq-accent), var(--sbq-accent)) 0 100% / 100% 2px no-repeat; }
-.sbq-results a:focus-visible { outline: 2px solid var(--sbq-accent); outline-offset: -2px; border-radius: 10px; }
-.sbq-results .is-top { position: relative; }
-.sbq-results .is-top::after { box-sizing: border-box; content: "\\21B5"; position: absolute; right: 10px; top: 50%; transform: translateY(-50%);
-  display: grid; place-items: center; min-width: 22px; height: 22px; padding: 0 6px;
-  font: 600 12px/1 'JetBrains Mono', ui-monospace, monospace; color: var(--sbq-muted);
-  border: 1px solid var(--sbq-line); border-bottom-width: 2px; border-radius: 6px; pointer-events: none; }
-@media (hover: none) { .sbq-results .is-top::after { display: none; } }
-
-.sbq-empty { display: grid; justify-items: center; gap: 6px; padding: 30px 20px 22px; text-align: center; color: var(--sbq-muted); font-size: 14px; }
-.sbq-empty svg { margin-bottom: 4px; opacity: .8; }
-.sbq-empty strong { color: inherit; font-weight: 600; word-break: break-word; }
-.sbq-empty small { font-size: 12.5px; opacity: .85; }
-
-@media (prefers-reduced-motion: no-preference) {
-  :root:not(.lw-force-reduced-motion) .sbq-results [data-i] { animation: sbqIn .26s cubic-bezier(.2, .7, .2, 1) both; animation-delay: calc(var(--i, 0) * 24ms); }
-}
-@keyframes sbqIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
-`;
-
-function injectSidebarSearchStyles() {
-  if (document.getElementById('lw-sidebar-search-css')) return;
-  const s = document.createElement('style');
-  s.id = 'lw-sidebar-search-css';
-  s.textContent = SIDEBAR_SEARCH_CSS;
-  document.head.appendChild(s);
-}
+// Styles live in css/sidebar-search.css; classes are all `sbq*`.
 
 const SBQ_ICON_SEARCH =
   '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" ' +
@@ -816,7 +731,6 @@ function syncSidebarColumn(col, el) {
 }
 
 function sidebarSearchMount(el, outlineHtml) {
-  injectSidebarSearchStyles();
   const col = ensureSidebarColumn(el);
   el.innerHTML =
     `<div class="course-sidebar__outline" id="course-sidebar-outline">${outlineHtml}</div>` +
