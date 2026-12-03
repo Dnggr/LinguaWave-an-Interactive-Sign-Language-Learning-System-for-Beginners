@@ -1,7 +1,6 @@
 // Watch -> Recognize -> Discriminate -> Contextualize -> Produce -> Celebrate loop over LWMissions data. Curated tables cover Chapters 1-2 only;
 // uncurated signs fall back to generic logic (never throw). Reads LWMissions + lw_missions_progress_v1 only; no new storage key. Node-testable IIFE.
 'use strict';
-console.info('[LinguaWave] lesson-loop.js loaded: question fix 2026-10-02');
 
 (function (global) {
 
@@ -616,27 +615,24 @@ console.info('[LinguaWave] lesson-loop.js loaded: question fix 2026-10-02');
     return out;
   }
 
+  // Distractor priority: up to 2 curated look-alikes, then this mission's signs, then signs the learner already
+  // finished elsewhere, and only then the rest of the curriculum (never-taught words are the easiest to rule out).
   function buildRandomRecognizeOptions(level, signId, categorySignIds, count) {
     const correct = signId;
     const wanted = Math.max(0, count - 1);
     const eligible = (id) => id !== correct && !areSameSign(id, correct, level);
+    const distractors = [];
+    const add = (ids, cap) => ids.forEach((id) => {
+      if (distractors.length < Math.min(wanted, cap) && eligible(id) && distractors.indexOf(id) === -1) distractors.push(id);
+    });
 
-    const chapterPool = shuffleRandom(
-      (categorySignIds || []).filter((id, i, a) => eligible(id) && a.indexOf(id) === i)
-    );
-    const distractors = chapterPool.slice(0, wanted);
-
-    if (distractors.length < wanted) {
-      const topUp = [];
-      getNearNeighbors(level, correct).forEach((id) => { if (eligible(id)) topUp.push(id); });
-      if (global.LWMissions && global.LWMissions.content) {
-        shuffleRandom(global.LWMissions.content.SIGNS).forEach((sg) => {
-          if (sg.level === level && eligible(sg.signId)) topUp.push(sg.signId);
-        });
-      }
-      topUp.forEach((id) => {
-        if (distractors.length < wanted && distractors.indexOf(id) === -1) distractors.push(id);
-      });
+    add(shuffleRandom(getNearNeighbors(level, correct)), 2);
+    add(shuffleRandom(categorySignIds || []), wanted);
+    if (distractors.length < wanted && global.LWMissions && global.LWMissions.content) {
+      const learned = learnedSignIdSet();
+      const sameLevel = shuffleRandom(global.LWMissions.content.SIGNS.filter((sg) => sg.level === level).map((sg) => sg.signId));
+      add(sameLevel.filter((id) => learned.has(id)), wanted);
+      add(sameLevel, wanted);
     }
     return { correct, options: shuffleRandom([correct].concat(distractors)) };
   }
@@ -644,6 +640,9 @@ console.info('[LinguaWave] lesson-loop.js loaded: question fix 2026-10-02');
   // Returns null when no neighbor exists; the caller should skip Discriminate rather than fake one.
   function buildDiscriminatePair(level, signId, categorySignIds, randomize) {
     if (randomize) {
+      // A curated look-alike is the real test; random mission signs are only the fallback.
+      const near = shuffleRandom(getNearNeighbors(level, signId)).find((id) => !areSameSign(id, signId, level));
+      if (near) return { targetSignId: signId, neighborSignId: near };
       const pool = (categorySignIds || []).filter((id) => id !== signId && !areSameSign(id, signId, level));
       if (pool.length) {
         return { targetSignId: signId, neighborSignId: pool[Math.floor(Math.random() * pool.length)] };
@@ -691,6 +690,21 @@ console.info('[LinguaWave] lesson-loop.js loaded: question fix 2026-10-02');
       answer,
       note: REGISTER_NOTES[signId] || `Same sign as ${answer}.`,
     };
+  }
+
+  // signIds whose LESSON item is complete in any mission (lw_missions_progress_v1, owned by js/missions.js); empty on failure.
+  function learnedSignIdSet() {
+    try {
+      const state = JSON.parse(global.localStorage.getItem('lw_missions_progress_v1') || '{}');
+      const out = new Set();
+      (state.completedItemIds || []).forEach((id) => {
+        const at = id.indexOf('_LESSON_');
+        if (at !== -1) out.add(id.slice(at + '_LESSON_'.length));
+      });
+      return out;
+    } catch {
+      return new Set();
+    }
   }
 
   // Reads the lw_missions_progress_v1 key owned by js/missions.js; degrades to false if localStorage is unavailable.
@@ -759,7 +773,9 @@ console.info('[LinguaWave] lesson-loop.js loaded: question fix 2026-10-02');
     }
 
     if (item.kind === 'PRACTICE') {
-      const optionCount = (item.difficultyRamp && item.difficultyRamp[0] === '2-option') ? 2 : 3;
+      // difficultyRamp ['2-option', '3-option+distractor']: the mission's first PRACTICE is 2-option, later ones 3-option.
+      const practiceBefore = mission.items.slice(0, index).filter((it) => it.kind === 'PRACTICE').length;
+      const optionCount = (item.difficultyRamp && practiceBefore === 0) ? 2 : 3;
       const pair = item.signId ? buildDiscriminatePair(level, item.signId, categorySignIds, true) : null;
       return {
         loopStage: 'Discriminate + Contextualize',
@@ -781,6 +797,7 @@ console.info('[LinguaWave] lesson-loop.js loaded: question fix 2026-10-02');
     sameSignAs,
     registerPromptFor,
     hasSignLearnedElsewhere,
+    learnedSignIdSet,
     contextPromptFor,
     planForItem,
     signTitle,

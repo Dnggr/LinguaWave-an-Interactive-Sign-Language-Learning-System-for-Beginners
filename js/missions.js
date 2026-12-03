@@ -6245,11 +6245,18 @@ function getCategoriesForUnitV2(unitOrder) {
     const orientationDoneAt = [local.progress.orientationDoneAt, remoteProgress.orientationDoneAt]
       .filter(Boolean)
       .sort()[0];
+    // Review entries: per sign, the side that answered most recently wins.
+    const mergedReview = { ...(remoteProgress.review || {}) };
+    Object.entries(local.progress.review || {}).forEach(([signId, entry]) => {
+      const other = mergedReview[signId];
+      if (!other || new Date(entry.last) > new Date(other.last)) mergedReview[signId] = entry;
+    });
     return {
       progress: {
         ...local.progress,
         completedItemIds: mergedIds,
         completedAt: mergedCompletedAt,
+        review: mergedReview,
         ...(orientationDoneAt ? { orientationDoneAt } : {}),
       },
       streak: mergedStreak,
@@ -6653,6 +6660,55 @@ function getCategoriesForUnitV2(unitOrder) {
     const done = markItemComplete(mission, index, mission.items[index]);
     if (global.LWXP) global.LWXP.claimItem(mission, index);
     return done;
+  }
+  // Review schedule (Leitner): progress.review[signId] = { box, due, misses, last } (ISO dates), synced inside the 'progress' field.
+  // Wrong -> box 0, due now, misses+1. Correct while due (or first time) -> next box, due after REVIEW_INTERVAL_DAYS[box];
+  // correct while not yet due only refreshes `last`, so several right answers in one sitting can't skip boxes.
+  const REVIEW_INTERVAL_DAYS = [1, 3, 7, 14, 30];
+  const MS_PER_DAY_REVIEW = 24 * 60 * 60 * 1000;
+  function nextReviewEntry(prev, correct, now) {
+    const nowIso = new Date(now).toISOString();
+    const p = prev || null;
+    if (!correct) {
+      return { box: 0, due: nowIso, misses: ((p && p.misses) || 0) + 1, last: nowIso };
+    }
+    const isDue = !p || new Date(p.due).getTime() <= now;
+    const box = !p ? 0 : (isDue ? Math.min(p.box + 1, REVIEW_INTERVAL_DAYS.length - 1) : p.box);
+    const due = isDue ? new Date(now + REVIEW_INTERVAL_DAYS[box] * MS_PER_DAY_REVIEW).toISOString() : p.due;
+    return { box, due, misses: (p && p.misses) || 0, last: nowIso };
+  }
+  function recordSignResult(signId, correct) {
+    if (!signId) return null;
+    const state = loadProgressState();
+    if (!state.review) state.review = {};
+    state.review[signId] = nextReviewEntry(state.review[signId], !!correct, Date.now());
+    saveProgressState(state);
+    return state.review[signId];
+  }
+  function getSignReview(signId) {
+    const state = loadProgressState();
+    return (state.review && state.review[signId]) || null;
+  }
+  // Learned signs (LESSON complete) that are due now, most-missed first, then most overdue. A learned sign with no review
+  // entry yet is due REVIEW_INTERVAL_DAYS[0] after its lesson. Each sign appears once, with the first mission that teaches it.
+  function getReviewQueue(now) {
+    now = now || Date.now();
+    const state = loadProgressState();
+    const review = state.review || {};
+    const seen = new Set();
+    const out = [];
+    getAllMissions().forEach((mission) => {
+      mission.items.forEach((item, i) => {
+        if (item.kind !== 'LESSON' || !item.signId || seen.has(item.signId) || !isItemComplete(mission, i, item)) return;
+        seen.add(item.signId);
+        const entry = review[item.signId];
+        const completedAt = state.completedAt[itemId(mission, i, item)];
+        const dueMs = entry ? new Date(entry.due).getTime()
+          : (completedAt ? new Date(completedAt).getTime() + REVIEW_INTERVAL_DAYS[0] * MS_PER_DAY_REVIEW : now);
+        if (dueMs <= now) out.push({ signId: item.signId, level: mission.level, mission, misses: entry ? entry.misses : 0, due: new Date(dueMs).toISOString(), last: entry ? entry.last : completedAt || null });
+      });
+    });
+    return out.sort((a, b) => (b.misses - a.misses) || (new Date(a.due) - new Date(b.due)));
   }
   function getItemCompletedAt(mission, index, item) {
     const state = loadProgressState();
@@ -7079,6 +7135,10 @@ function getCategoriesForUnitV2(unitOrder) {
     getLessonProgress,
     markItemComplete,
     markMissionComplete,
+    recordSignResult,
+    getSignReview,
+    getReviewQueue,
+    nextReviewEntry,
     markSignPracticedBridge,
     isItemComplete,
     getItemCompletedAt,

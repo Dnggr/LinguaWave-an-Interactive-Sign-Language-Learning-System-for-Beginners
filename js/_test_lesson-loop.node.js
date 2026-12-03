@@ -238,5 +238,36 @@ global.localStorage._reset();
   check('no context prompt has a blank', blanks === 0);
 }
 
+// Distractor priority: curated look-alikes, then the mission, then learned signs, then the rest.
+{
+  const L = window.LWMissionsLoop;
+  global.localStorage._reset();
+  let withNeighbor = 0;
+  for (let i = 0; i < 30; i++) {
+    const r = L.buildRecognizeOptions('basic', 'A', [], 4, true);
+    if (r.options.some((o) => ['S', 'T', 'E', 'M', 'N'].includes(o))) withNeighbor++;
+  }
+  check('random options for A always include a curated look-alike', withNeighbor === 30);
+
+  const pair = L.buildDiscriminatePair('basic', 'M', window.LWMissions.getCategorySigns('basic', 'alphabet'), true);
+  check('discriminate pair for M uses a curated look-alike', ['N', 'A', 'S', 'T', 'E'].includes(pair.neighborSignId));
+
+  const greet = window.LWMissions.getMissionForCategory('alphabet');
+  const learnedIds = ['B', 'C', 'D', 'F', 'G', 'H'];
+  global.localStorage.setItem('lw_missions_progress_v1', JSON.stringify({
+    completedItemIds: learnedIds.map((id) => `${greet.id}_0_LESSON_${id}`),
+  }));
+  check('learnedSignIdSet reads LESSON completions', learnedIds.every((id) => L.learnedSignIdSet().has(id)));
+  const r = L.buildRecognizeOptions('basic', 'Z', [], 4, true);
+  check('top-up distractors come from learned signs first', r.options.filter((o) => o !== 'Z').every((o) => learnedIds.includes(o)));
+  global.localStorage._reset();
+
+  const practices = greet.items.map((it, i) => ({ it, i })).filter(({ it }) => it.kind === 'PRACTICE');
+  const first = L.planForItem(greet, practices[0].i, practices[0].it);
+  const second = L.planForItem(greet, practices[1].i, practices[1].it);
+  check('first PRACTICE is 2-option', first.recognizeOptions.options.length === 2);
+  check('later PRACTICE is 3-option', second.recognizeOptions.options.length === 3);
+}
+
 console.log(`\n${pass} passed, ${fail} failed.`);
 process.exit(fail > 0 ? 1 : 0);

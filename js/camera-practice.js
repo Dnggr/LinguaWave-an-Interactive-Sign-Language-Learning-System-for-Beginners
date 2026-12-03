@@ -214,6 +214,9 @@ const totalSigns = signOrder.length;
 const isCategoryAssessment = false;
 
 const PASS_THRESHOLD  = 0.80;
+// One confident wrong detection shouldn't settle the check: each prompt allows this many tries (phrases stay one-shot).
+const MAX_TRIES_PER_PROMPT = 3;
+let wrongTries = 0;
 // GETREADY_DELAY pause runs before each prompt's timer so the learner can reposition.
 const PROMPT_TIMEOUT   = 15000;
 const GETREADY_DELAY   = 2500;
@@ -1890,6 +1893,7 @@ function showNextPrompt() {
   const currentSign = quizSigns[quizIdx];
   debounceCount     = 0;
   lastDetected      = null;
+  wrongTries        = 0;
   cooldown          = true;               // stay in cooldown through the get-ready pause
   resetMotionUI();
 
@@ -1929,16 +1933,21 @@ function showNextPrompt() {
       }
     }
 
-    promptTimer = setTimeout(() => {
-      missedSigns.push({ expected: currentSign, got: null });
-      settleAssessmentAttempt(currentSign, false);
-      showFeedback('⏱ Time up, moving on', 'error');
-      setTimeout(() => {
-        quizIdx++;
-        showNextPrompt();
-      }, NEXT_SIGN_DELAY);
-    }, PROMPT_TIMEOUT);
+    armPromptTimer(currentSign);
   }, isFirst ? 0 : GETREADY_DELAY);
+}
+
+function armPromptTimer(currentSign) {
+  clearTimeout(promptTimer);
+  promptTimer = setTimeout(() => {
+    missedSigns.push({ expected: currentSign, got: null });
+    settleAssessmentAttempt(currentSign, false);
+    showFeedback('⏱ Time up, moving on', 'error');
+    setTimeout(() => {
+      quizIdx++;
+      showNextPrompt();
+    }, NEXT_SIGN_DELAY);
+  }, PROMPT_TIMEOUT);
 }
 
 function handleAssessmentFrame(result) {
@@ -2028,6 +2037,17 @@ function handleAssessmentFrame(result) {
     showFeedback(`Correct! (${result.confidence}%)`, 'success');
     if (scoreEl) scoreEl.textContent = `Score: ${score} / ${quizSigns.length}`;
   } else {
+    wrongTries++;
+    if (wrongTries < MAX_TRIES_PER_PROMPT) {
+      const left = MAX_TRIES_PER_PROMPT - wrongTries;
+      showFeedback(`Detected ${result.label}. Expected ${currentSign}. Try again (${left} ${left === 1 ? 'try' : 'tries'} left)`, 'error');
+      armPromptTimer(currentSign);   // fresh clock for the new try
+      if (isMotion) {
+        clearTimeout(getReadyTimer);   // tracked so endAssessment()/shutdown() cancel it
+        getReadyTimer = setTimeout(() => { if (mode === 'assessment' && quizSigns[quizIdx] === currentSign) startMotionRecording(); }, 1600);
+      }
+      return;
+    }
     missedSigns.push({ expected: currentSign, got: result.label });
     settleAssessmentAttempt(currentSign, false);
     showFeedback(`Detected ${result.label}. Expected ${currentSign}`, 'error');

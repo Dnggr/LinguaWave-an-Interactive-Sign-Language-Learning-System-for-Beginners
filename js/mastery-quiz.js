@@ -1,5 +1,6 @@
 // Pass rule: no score threshold. Each wrong answer spends a heart (consumeHeartForIncorrectAnswer); emptying the pool stops the quiz,
-// so reaching finishQuiz() IS passing. SAMPLE_CATEGORY_GROUPS must match mission-overview.js / lesson.js SAMPLE_MASTERY_QUIZ_CHAPTERS.
+// so reaching finishQuiz() IS passing. ?review=due runs a hearts-free review round over LWMissions.getReviewQueue() instead:
+// it never spends hearts or marks completion, only records results. SAMPLE_CATEGORY_GROUPS must match mission-overview.js / lesson.js SAMPLE_MASTERY_QUIZ_CHAPTERS.
 'use strict';
 
 const SAMPLE_CATEGORY_GROUPS = [
@@ -8,7 +9,9 @@ const SAMPLE_CATEGORY_GROUPS = [
   'home_family', 'school_life', 'food_nature',
   'clothing_belongings', 'people_places_time', 'having_a_conversation',
 ];
-const MAX_QUESTIONS = 12;
+const MAX_QUESTIONS = 15;
+const MAX_REVIEW_QUESTIONS = 10;
+const isReviewMode = () => new URLSearchParams(window.location.search).get('review') === 'due';
 const AUTO_ADVANCE_DELAY_MS = 1500;
 
 // Set on the first answer; blocks the post-sync re-render once a heart may already be spent.
@@ -118,8 +121,11 @@ const quizOptionsCache = new Map();
 
 function buildQuizQuestions(mission) {
   const allSignIds = uniqueSignIds(mission);
-  const ordered = shuffleDeterministic(allSignIds, `${mission.id}_mastery_quiz_${getQuizAttemptSeed()}`);
-  const picked = ordered.slice(0, Math.min(MAX_QUESTIONS, ordered.length));
+  const shuffled = shuffleDeterministic(allSignIds, `${mission.id}_mastery_quiz_${getQuizAttemptSeed()}`);
+  // Signs answered wrong in the lesson (review box 0 with misses) are always asked; they fill the cap first.
+  const missed = (id) => { const r = window.LWMissions.getSignReview?.(id); return !!(r && r.box === 0 && r.misses > 0); };
+  const ordered = shuffled.filter(missed).concat(shuffled.filter((id) => !missed(id)));
+  const picked = shuffleDeterministic(ordered.slice(0, Math.min(MAX_QUESTIONS, ordered.length)), `${mission.id}_order_${getQuizAttemptSeed()}`);
   const categorySignIds = window.LWMissions.getCategorySigns(mission.level, mission.category);
 
   return picked.map((signId) => {
@@ -132,7 +138,15 @@ function buildQuizQuestions(mission) {
         : { correct: signId, options: [signId] };
       quizOptionsCache.set(cacheKey, built);
     }
-    return { signId, correct: built.correct, options: built.options.slice() };
+    return { signId, level: mission.level, correct: built.correct, options: built.options.slice() };
+  });
+}
+
+function buildReviewQuestions(queue) {
+  return queue.slice(0, MAX_REVIEW_QUESTIONS).map((entry) => {
+    const categorySignIds = window.LWMissions.getCategorySigns(entry.level, entry.mission.category);
+    const built = window.LWMissionsLoop.buildRecognizeOptions(entry.level, entry.signId, categorySignIds, 4, true);
+    return { signId: entry.signId, level: entry.level, correct: built.correct, options: built.options.slice() };
   });
 }
 
@@ -298,24 +312,25 @@ function showHeartsBack(dialog, overviewHref) {
 function renderQuestion(state) {
   const el = document.getElementById('mq-content');
   const q = state.questions[state.currentIndex];
-  const sign = window.LWMissions.getSign(state.mission.level, q.signId);
+  const sign = window.LWMissions.getSign(q.level, q.signId);
   const heartsState = window.LWMissions.getHeartsState();
+  const review = !!state.review;
   const pct = Math.round((state.currentIndex / state.questions.length) * 100);
 
   el.innerHTML = `
     <div class="quiz-progress">
       <span>Question ${state.currentIndex + 1} of ${state.questions.length} &middot; ${escapeHtml(state.mission.title)}</span>
-      ${heartsRowHtml(heartsState)}
+      ${review ? '' : heartsRowHtml(heartsState)}
     </div>
     <div class="progress-bar quiz-progress-bar"><div class="progress-bar__fill" style="--p:${pct}"></div></div>
 
-    <div class="lesson-stage-label">Mastery Quiz</div>
+    <div class="lesson-stage-label">${review ? 'Review' : 'Mastery Quiz'}</div>
     <h1 class="lesson-prompt">What does this sign mean?</h1>
     ${mediaBlockHtml(sign)}
 
     <div class="lesson-options" id="mq-options">
       ${q.options.map((id, i) => {
-        const s = window.LWMissions.getSign(state.mission.level, id);
+        const s = window.LWMissions.getSign(q.level, id);
         return `<button type="button" class="lesson-option" data-value="${escapeHtml(id)}">
           <span class="quiz-option-letter">${letterFor(i)}</span>${escapeHtml((s && s.title) || id)}
         </button>`;
@@ -335,10 +350,12 @@ function handleAnswer(state, chosenSignId) {
 
   const q = state.questions[state.currentIndex];
   const correct = chosenSignId === q.correct;
+  window.LWMissions.recordSignResult(q.signId, correct);
+  if (!correct) (state.missedSignIds = state.missedSignIds || []).push(q.signId);
 
   if (correct) {
     state.numCorrect += 1;
-  } else {
+  } else if (!state.review) {
     // 1 wrong answer = 1 heart; floors at 0 (missions.js).
     const heartsAfterMiss = window.LWMissions.consumeHeartForIncorrectAnswer();
 
@@ -358,7 +375,7 @@ function handleAnswer(state, chosenSignId) {
     else if (btn.dataset.value === chosenSignId) btn.classList.add('lesson-option--incorrect');
   });
 
-  const correctSign = window.LWMissions.getSign(state.mission.level, q.correct);
+  const correctSign = window.LWMissions.getSign(q.level, q.correct);
   const isLast = state.currentIndex === state.questions.length - 1;
 
   function advance() {
@@ -392,6 +409,7 @@ function handleAnswer(state, chosenSignId) {
 
 function finishQuiz(state) {
   const scoreFraction = state.numCorrect / state.questions.length;
+  if (state.review) { renderReviewSummary(state); return; }
 
   // Reaching here means passed (wrong answer emptying hearts exits earlier); hearts were already spent per answer.
   // markMissionComplete() marks every item so the quiz is a full skip path and unlocks the next chapter.
@@ -410,9 +428,12 @@ function renderSummary(state, result) {
   const mission = state.mission;
   const pct = Math.round(result.scoreFraction * 100);
 
-  const recapLine = result.recap.length
-    ? `<p class="quiz-summary__recap">You've mastered all ${result.recap.length} sign${result.recap.length === 1 ? '' : 's'} in ${escapeHtml(mission.title)}.</p>`
-    : '';
+  const missedCount = new Set(state.missedSignIds || []).size;
+  const recapLine = missedCount
+    ? `<p class="quiz-summary__recap">You missed ${missedCount} sign${missedCount === 1 ? '' : 's'}. ${missedCount === 1 ? 'It is' : 'They are'} now first in your review list on the Progress page.</p>`
+    : (result.recap.length
+      ? `<p class="quiz-summary__recap">You've mastered all ${result.recap.length} sign${result.recap.length === 1 ? '' : 's'} in ${escapeHtml(mission.title)}.</p>`
+      : '');
 
   el.innerHTML = `
     <div class="quiz-summary">
@@ -426,6 +447,46 @@ function renderSummary(state, result) {
       </div>
     </div>
   `;
+}
+
+function renderReviewSummary(state) {
+  const missed = [...new Set(state.missedSignIds || [])];
+  const left = window.LWMissions.getReviewQueue().length;
+  document.getElementById('mq-content').innerHTML = `
+    <div class="quiz-summary">
+      <div class="quiz-summary__score quiz-summary__score--pass">${state.numCorrect}/${state.questions.length}</div>
+      <h1>${window.LWIcons.markup('celebration', { size: 'sm' })}<span class="lw-icon-label">Review done</span></h1>
+      <p class="text-muted">${missed.length
+        ? `Signs you missed come back sooner: ${missed.map((id) => escapeHtml(window.LWMissionsLoop.signTitle(state.questions.find((q) => q.signId === id).level, id))).join(', ')}.`
+        : 'Every sign you got right moves further out in your schedule.'}</p>
+      <div class="lesson-actions quiz-summary__actions">
+        ${left ? `<a href="mastery-quiz.html?review=due" class="btn btn--primary btn--lg">Review ${Math.min(left, MAX_REVIEW_QUESTIONS)} more</a>` : ''}
+        <a href="progress.html" class="btn ${left ? 'btn--secondary' : 'btn--primary'} btn--lg">Back to Progress</a>
+      </div>
+    </div>
+  `;
+}
+
+function initReviewPage() {
+  const el = document.getElementById('mq-content');
+  document.title = 'Review | LinguaWave';
+  const back = document.getElementById('mq-back');
+  if (back) { back.href = 'progress.html'; document.getElementById('mq-back-label').textContent = 'Back to Progress'; }
+  let started = false;
+  const paint = () => {
+    if (started) return;
+    const queue = window.LWMissions.getReviewQueue();
+    if (!queue.length) {
+      el.innerHTML = `<p class="text-muted">Nothing is due for review right now. Signs come back here on a schedule after you learn them.</p>
+        <div class="lesson-actions"><a href="progress.html" class="btn btn--primary btn--lg">Back to Progress</a></div>`;
+      return;
+    }
+    const questions = buildReviewQuestions(queue);
+    renderQuestion({ mission: { title: 'Review', category: '' }, review: true, questions, currentIndex: 0, numCorrect: 0 });
+    el.addEventListener('click', () => { started = true; }, { once: true });
+  };
+  paint();
+  window.LWMissions.whenMissionsSyncReady().then(paint);
 }
 
 // Callable twice (optimistic, then post-sync); question order is stable across both via the memoized seed.
@@ -451,6 +512,8 @@ async function initPage() {
     el.innerHTML = `<p class="text-muted">Loading real content failed — check that js/missions.js loaded.</p>`;
     return;
   }
+
+  if (isReviewMode()) { initReviewPage(); return; }
 
   const categoryId = getMissionParam();
   const mission = categoryId ? window.LWMissions.getMissionForCategory(categoryId) : null;

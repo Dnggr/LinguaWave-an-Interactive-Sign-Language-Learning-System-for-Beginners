@@ -1,8 +1,7 @@
 // Renderer for pages/progress.html. Reads only window.LWMissions; every renderer uses the same missions/learnedSigns arrays
-// computed once per pass so numbers agree. Needs Review: a LESSON completed >= DUE_AFTER_DAYS ago (SRS-lite, not real scheduling).
+// computed once per pass so numbers agree. Needs Review comes from LWMissions.getReviewQueue() (Leitner schedule, misses first).
 'use strict';
 
-const DUE_AFTER_DAYS = 2;
 const NEEDS_REVIEW_LIMIT = 3;
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 const SNAPSHOT_MAX_ROWS = 2;       // strengths shown, and focus areas shown
@@ -517,7 +516,7 @@ function renderRecommendation(missions, learnedSigns) {
       <h2 class="mb-2">Review First</h2>
       <p class="next-milestone__title">${rec.due} sign${rec.due === 1 ? ' is' : 's are'} waiting for review</p>
       <p class="text-muted next-milestone__sub">A quick review round keeps them from fading before you learn more.</p>
-      <a class="btn btn--primary btn--sm mt-3" href="#needs-review">Review Now →</a>
+      <a class="btn btn--primary btn--sm mt-3" href="mastery-quiz.html?review=due">Review Now →</a>
     `;
     return;
   }
@@ -568,10 +567,9 @@ function renderRecommendation(missions, learnedSigns) {
   `;
 }
 
-function dueEntries(learnedSigns) {
-  return learnedSigns
-    .filter((e) => e.completedAt && daysSince(e.completedAt) >= DUE_AFTER_DAYS)
-    .sort((a, b) => new Date(a.completedAt) - new Date(b.completedAt)); // oldest (most overdue) first
+// `learnedSigns` is unused (kept so call sites stay unchanged); the schedule lives in missions.js.
+function dueEntries(_learnedSigns) {
+  return window.LWMissions.getReviewQueue();
 }
 
 function countDue(learnedSigns) {
@@ -590,7 +588,7 @@ function renderNeedsReview(learnedSigns) {
     el.innerHTML = `
       <h2 class="mb-2">Needs Review</h2>
       <p class="text-muted" style="font-size: var(--fs-sm);">
-        You're all caught up! Signs show up here once it's been a couple of days since you first learned them — keep practicing to maintain your progress.
+        You're all caught up! Signs come back here on a schedule after you learn them, and sooner if you miss them in a lesson or quiz.
       </p>
     `;
     return;
@@ -598,7 +596,7 @@ function renderNeedsReview(learnedSigns) {
 
   const rows = due.map((entry, i) => {
     const title = signTitleFor(entry.mission, entry.signId);
-    const days = daysSince(entry.completedAt);
+    const days = entry.last ? daysSince(entry.last) : 0;
     const tone = REVIEW_ICON_TONES[i % REVIEW_ICON_TONES.length];
     const href = `camera-practice.html?level=${encodeURIComponent(entry.mission.level)}&category=${encodeURIComponent(entry.mission.category)}&sign=${encodeURIComponent(entry.signId)}`;
     return `
@@ -608,20 +606,20 @@ function renderNeedsReview(learnedSigns) {
         </span>
         <span class="review-row__body">
           <span class="review-row__title">${escapeHtml(title)}</span>
-          <span class="review-row__meta">Last practiced ${days} day${days === 1 ? '' : 's'} ago</span>
+          <span class="review-row__meta">${entry.misses ? `Missed ${entry.misses} time${entry.misses === 1 ? '' : 's'}` : `Last practiced ${days} day${days === 1 ? '' : 's'} ago`}</span>
         </span>
       </a>
     `;
   }).join('');
 
-  const startHref = `camera-practice.html?level=${encodeURIComponent(due[0].mission.level)}&category=${encodeURIComponent(due[0].mission.category)}&sign=${encodeURIComponent(due[0].signId)}`;
+  const startHref = 'mastery-quiz.html?review=due';
 
   el.innerHTML = `
     <h2 class="mb-1">Needs Review</h2>
     <p class="text-muted mb-3" style="font-size: var(--fs-sm);">${allDue.length} sign${allDue.length === 1 ? ' is' : 's are'} ready for practice</p>
     <div class="review-list">${rows}</div>
     ${allDue.length > due.length ? `<p class="text-muted mt-2" style="font-size: var(--fs-sm);">+ ${allDue.length - due.length} more due</p>` : ''}
-    <a class="btn btn--primary review-cta mt-3" href="${startHref}">Review All ${allDue.length} →</a>
+    <a class="btn btn--primary review-cta mt-3" href="${startHref}">Start review (${Math.min(allDue.length, 10)}) →</a>
   `;
 }
 

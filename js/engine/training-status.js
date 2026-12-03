@@ -2,7 +2,7 @@
 // SIGN_GROUPS twins count; explicitly disabled signs count as untrained; multi-step phrases need every step. FAILS OPEN if labels.json cannot load.
 
 import { getDetectionType, getSignData } from './dictionary.js';
-import { getSignGroup }     from './classifier.js';
+import { getSignGroup }     from './sign-groups.js';
 
 // Same document-relative paths classifier.js uses (resolved against pages/).
 const STATIC_LABELS_PATH = '../asl_static_model/labels.json';

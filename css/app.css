@@ -575,6 +575,8 @@
   margin-bottom: var(--space-4);
 }
 
+.lesson-watch-only { font-size: var(--fs-sm); color: var(--clr-text-muted); margin-bottom: var(--space-4); }
+
 .lesson-prompt { font-weight: 600; font-size: var(--fs-lg); color: var(--clr-text); margin-bottom: var(--space-3); }
 
 .lesson-callout {

@@ -113,7 +113,7 @@ function cameraPracticeLinkHtml(mission, signId) {
   // No target attribute: navigates the same tab. &sign= opens the current sign, not the category's first.
   const url = `camera-practice.html?level=${encodeURIComponent(mission.level)}&category=${encodeURIComponent(mission.category)}${signId ? `&sign=${encodeURIComponent(signId)}` : ''}`;
   return `
-    <a class="lesson-camera-link" href="${url}">
+    <a class="lesson-camera-link" href="${url}" data-sign="${escapeHtml(signId || '')}">
       ${window.LWIcons.markup('camera', { size: 'sm' })}<span class="lw-icon-label">Practice with your camera</span>
     </a>
   `;
@@ -136,6 +136,25 @@ function advanceAfterAnswer(container, correct, onDone, delay = 1100) {
   }, { once: true });
 }
 
+// Signs with no trained model label get a "watch-only" note instead of a link to a Practice Check that would be locked.
+// training-status.js loads only the two labels.json files (no TF.js) and fails open, so a load error keeps the link.
+let trainingStatusP = null;
+function markWatchOnlyLinks(root) {
+  const links = root.querySelectorAll('.lesson-camera-link[data-sign]');
+  if (!links.length) return;
+  trainingStatusP = trainingStatusP || import('./engine/training-status.js')
+    .then((m) => m.loadTrainedLabelSets().then((sets) => ({ m, sets })));
+  trainingStatusP.then(({ m, sets }) => {
+    links.forEach((a) => {
+      if (!a.isConnected || m.getSignTrainingStatus(a.dataset.sign, sets).trained) return;
+      const note = document.createElement('p');
+      note.className = 'lesson-watch-only';
+      note.textContent = 'Watch-only sign: camera checking for this one is coming soon.';
+      a.replaceWith(note);
+    });
+  }).catch((e) => console.warn('[lesson] training status unavailable; keeping camera links:', e));
+}
+
 function renderLessonWatch(mission, index, item, plan, ctx) {
   const sign = window.LWMissions.getSign(mission.level, item.signId, mission.category);
   const el = document.getElementById('lesson-content');
@@ -149,6 +168,7 @@ function renderLessonWatch(mission, index, item, plan, ctx) {
       <button type="button" class="btn btn--primary btn--lg" id="lesson-continue">Got it, continue</button>
     </div>
   `;
+  markWatchOnlyLinks(el);
   document.getElementById('lesson-continue').addEventListener('click', () => {
     celebrateInline(`You just learned "${(sign && sign.title) || item.signId}"!`);
     completeAndAdvance(mission, index, item);
@@ -194,6 +214,7 @@ function renderRecognizeQuestion(container, mission, index, item, sign, opts, on
       if (btn.disabled) return;
       container.querySelectorAll('#lesson-recognize-options .lesson-option').forEach((b) => { b.disabled = true; });
       const correct = btn.dataset.value === opts.correct;
+      window.LWMissions.recordSignResult(item.signId, correct);   // feeds the review schedule (misses come back sooner)
       btn.classList.add(correct ? 'lesson-option--correct' : 'lesson-option--incorrect');
       feedback.hidden = false;
       window.LWIcons.setLabel(feedback, correct ? 'complete' : 'error',
@@ -232,6 +253,7 @@ function renderBoosterRegister(mission, index, item, plan) {
       if (btn.disabled) return;
       document.querySelectorAll('#lesson-register-options .lesson-option').forEach((b) => { b.disabled = true; });
       const correct = btn.dataset.value === reg.answer;
+      window.LWMissions.recordSignResult(item.signId, correct);
       btn.classList.add(correct ? 'lesson-option--correct' : 'lesson-option--incorrect');
       feedback.hidden = false;
       window.LWIcons.setLabel(feedback, correct ? 'complete' : 'error',
@@ -277,6 +299,7 @@ function renderPracticeScenario(mission, index, item, plan) {
         if (btn.disabled) return;
         document.querySelectorAll('#lesson-pair .lesson-pair__card').forEach((b) => { b.disabled = true; });
         const correct = btn.dataset.correct === 'true';
+        window.LWMissions.recordSignResult(item.signId, correct);
         btn.classList.add(correct ? 'lesson-option--correct' : 'lesson-option--incorrect');
         feedback.hidden = false;
         window.LWIcons.setLabel(feedback, correct ? 'complete' : 'error',
