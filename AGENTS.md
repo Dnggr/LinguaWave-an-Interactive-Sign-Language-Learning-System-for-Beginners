@@ -27,6 +27,18 @@ Before submitting code changes, agents must verify:
 - Test both user authentication flows (login, register, logout) and guest/error states.
 - Test static letter detection, motion word detection, multi-step fingerspelling, and category quiz assessments.
 
+## 4. UI / UX Rules
+Use the `frontend-design` skill when redesigning a page. These rules keep every page in one visual system.
+- **One shell**: every signed-in page uses `.app-shell` > `.app-sidebar` + `main.app-main` (copy the sidebar block from `pages/learn.html`, set `active` + `aria-current` on its link). No page brings back the old top `.navbar`. Back links (`.back-link`) sit above the page title.
+- **Layout**: content goes in `.container` (1200px) or `.container--narrow`, centered beside the sidebar; never left-pin narrow pages. Spacing between sections comes from `css/app.css` (`main.app-main > .section` rules); don't add per-page top padding to fight it.
+- **Tokens only**: colors, spacing, radii and fonts come from the `:root` variables in `css/style.css` (`--clr-*`, `--space-*`, `--radius-*`, `--font-display`). No raw hex in page CSS except on the camera feed overlays. Every change must look right in both themes (`<html data-theme="light|dark">`, set by `js/theme.js`).
+- **Hierarchy**: one primary button (`.btn--primary`) per view; the rest are `.btn--secondary` / `.btn--ghost`. Spend boldness on one element per page (for example the camera stage); keep the rest plain. Don't wrap every block in a card; use plain sections where a card adds nothing.
+- **Fold secondary detail**: logs, tips and advanced info go behind a `<details>` toggle, not open by default. Long lists (sign outlines) go in a dropdown or drawer, not a permanent column.
+- **Copy**: sentence case, plain verbs, the learner's words ("Practice Check", "Back to the mission"); buttons say what happens. Errors say what went wrong and how to fix it. No ALL-CAPS labels, no `→` added to every link.
+- **Quality floor**: works at 390px wide with no horizontal scroll; visible `:focus-visible` rings; tap targets at least 44px; respect `prefers-reduced-motion` and `html.lw-force-reduced-motion`; camera video/canvas respect `html.lw-camera-unmirrored`.
+- **Behavior stays put**: a restyle keeps every element ID and class that JS or `js/tour-guides.js` reads (grep `getElementById`/`querySelector` before renaming), and updates tour targets when a layout moves.
+- **Verify visually**: screenshot the page at 1920px and 390px in light and dark (Playwright on localhost:5500, clear the cache first) before committing UI work.
+
 ## XP / levels / badges / leaderboards (added 2026-09-30) — READ XP_SYSTEM.md FIRST
 * Spark-plan decision: browser code writes XP to Firestore. `functions/` XP code is legacy and is not deployed; do not restore a Functions-only XP path or add a Blaze dependency.
 * `js/xp-engine.mjs` is the pure XP economy and `js/xp.js` (`window.LWXP`) serializes claims through one page queue and writes `xpState` + `publicProfiles` atomically. Firestore rules cap writes but this is a best-effort honor system: browser claims and game timing can be forged within those caps.
