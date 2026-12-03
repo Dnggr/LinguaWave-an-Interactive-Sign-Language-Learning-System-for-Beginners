@@ -10,6 +10,8 @@ function initLevelName() {
   const level = levelFromQuery();
   const el = document.getElementById('level-name');
   if (el) el.textContent = level ? `${cap(level)} Level` : 'this level';
+  const done = document.getElementById('level-done');
+  if (done) done.hidden = !level;   // no ?level= means the learner opened Feedback from the sidebar, not after finishing a level
 }
 
 const REQUIRED_QUESTIONS = ['q1', 'q2', 'q3', 'q4'];

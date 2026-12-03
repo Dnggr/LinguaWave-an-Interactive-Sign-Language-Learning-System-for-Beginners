@@ -1,13 +1,17 @@
-/* #main and .app-main are the same element. The first section owns the top gap (symmetric padding-block); #main has no padding-top. */
-#main {
+/* Every app page's <main> has .app-main (only some also have #main). Pages are top-aligned; the first section owns the top gap, and following sections
+   drop their top padding so neighbouring sections are one gap apart, not two. */
+main.app-main {
   padding-bottom: var(--space-6);
   padding-top: 0;
   display: flex;
   flex-direction: column;
-  justify-content: center;
+  justify-content: flex-start;
 }
-#main > .section:first-child { padding-block: var(--space-8); }
-#main > .section:last-child { padding-bottom: 0; }
+main.app-main > .section:first-child { padding-block: var(--space-8); }
+main.app-main > .section + .section { padding-top: 0; }
+main.app-main > .section:last-child { padding-bottom: 0; }
+/* Narrow pages share the 1200px container's left edge, so headings line up with every other page. */
+.app-main .container--narrow { margin-inline: max(0px, calc((100% - 1200px) / 2)) auto; }
 
 .hero-row {
   display: grid;
@@ -101,14 +105,7 @@
 }
 .path-search svg { flex: none; color: var(--clr-text-muted); }
 
-.container--narrow:has(#path-list) {
-  max-width: none;
-  width: 70%;
-  margin-inline: auto;
-}
-@media (max-width: 900px) {
-  .container--narrow:has(#path-list) { width: 100%; }
-}
+.container--narrow:has(#path-list) { max-width: 880px; }
 
 .path-list { display: flex; flex-direction: column; gap: var(--space-3); }
 .path-list__group { display: flex; flex-direction: column; gap: var(--space-3); padding: 0 var(--space-5) var(--space-5); }

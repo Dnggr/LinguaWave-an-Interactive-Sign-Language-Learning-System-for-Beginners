@@ -169,6 +169,12 @@ function renderOrientationCard() {
     el.innerHTML = '';
     return;
   }
+  // The mission banner already leads with Orientation while it is pending; a second card would repeat it.
+  if (document.getElementById('mission-banner')?.textContent.includes(window.LWMissions.getOrientation().title)) {
+    section.hidden = true;
+    el.innerHTML = '';
+    return;
+  }
   const o = window.LWMissions.getOrientation();
   section.hidden = false;
   el.innerHTML = `

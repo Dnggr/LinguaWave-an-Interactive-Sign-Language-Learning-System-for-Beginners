@@ -7,7 +7,7 @@
   display:flex;flex-direction:column;gap:var(--space-3);
 }
 
-.game-picker{--gm-static:var(--clr-accent);--gm-static-soft:var(--clr-blue-soft);--gm-motion:var(--clr-orange);--gm-motion-soft:var(--clr-orange-soft);--gm-build:var(--clr-violet);--gm-build-soft:var(--clr-violet-soft);width:100%;max-width:1320px;margin:0 auto;padding:clamp(var(--space-5),4vw,var(--space-12)) clamp(var(--space-4),4vw,var(--space-8))}
+.game-picker{--gm-static:var(--clr-accent);--gm-static-soft:var(--clr-blue-soft);--gm-motion:var(--clr-orange);--gm-motion-soft:var(--clr-orange-soft);--gm-build:var(--clr-violet);--gm-build-soft:var(--clr-violet-soft);width:100%;max-width:1200px;margin:0 auto;padding:var(--space-8) var(--space-6)}
 .game-picker__intro{margin-bottom:clamp(var(--space-5),3vw,var(--space-8))}
 .game-picker__intro>div{max-width:680px}
 .gm-kicker,.game-mode__eyebrow{margin:0 0 var(--space-2);font-size:var(--fs-xs);font-weight:700;letter-spacing:.1em;color:var(--clr-text-muted)}

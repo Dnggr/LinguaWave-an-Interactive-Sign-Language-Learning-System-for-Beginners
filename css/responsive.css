@@ -151,7 +151,7 @@ body {
 
 @media (max-width: 767px) {
   :root { --fs-3xl: clamp(1.75rem, 1.25rem + 2.4vw, 2.25rem); --fs-2xl: clamp(1.4rem, 1.1rem + 1.6vw, 1.75rem); }
-  .container { padding-inline: max(var(--space-4), env(safe-area-inset-left, 0px)); }
+  .container, .game-picker { padding-inline: max(var(--space-4), env(safe-area-inset-left, 0px)); }
   .section { padding-block: var(--space-8); }
   .card { padding: var(--space-4); }
   .btn--full, .btn--lg { min-height: 48px; }
@@ -167,7 +167,7 @@ body {
 }
 
 @media (min-width: 768px) and (max-width: 1023px) {
-  .container { padding-inline: var(--space-8); }
+  .container, .game-picker { padding-inline: var(--space-8); }
 }
 
 @media (max-height: 500px) and (orientation: landscape) {

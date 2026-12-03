@@ -67,8 +67,6 @@ a.xp-chip:focus-visible { outline: 3px solid var(--clr-accent, #2563eb); outline
 .lb-head__text p, .lb-note { max-width: 65ch; }
 .lb-me-pin { margin-top: var(--space-3, .75rem); }
 .lb-privacy { display: flex; gap: var(--space-3, .75rem); align-items: center; flex-wrap: wrap; font-size: var(--fs-sm, .875rem); color: var(--clr-text-muted, #586780); margin-top: var(--space-3, .75rem); }
-/* #main.lb-page out-ranks app.css's #main justify-content:center to top-align this page. */
-#main.lb-page { justify-content: flex-start; }
 
 .lb-head { display: flex; gap: var(--space-4, 1rem); align-items: flex-start; justify-content: space-between; flex-wrap: wrap; }
 .lb-head__text { flex: 1 1 320px; min-width: 0; }

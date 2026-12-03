@@ -499,6 +499,26 @@ function renderRecommendation(missions, learnedSigns) {
   const el = document.getElementById('next-milestone');
   const rec = pickRecommendation(missions, learnedSigns);
 
+  const M = window.LWMissions;
+  if (!rec && typeof M.isOrientationComplete === 'function' && !M.isOrientationComplete()) {
+    const o = M.getOrientation();
+    el.innerHTML = `
+      <h2 class="mb-2">Next Milestone</h2>
+      <p class="text-muted" style="font-size: var(--fs-sm);">Start with ${escapeHtml(o.title)}. Finishing it unlocks Chapter 1.</p>
+      <a class="btn btn--primary btn--sm mt-3" href="${escapeHtml(o.href)}">Start ${escapeHtml(o.title)} →</a>
+    `;
+    return;
+  }
+
+  if (!rec && !missions.every((m) => M.getMissionProgress?.(m) >= 1)) {
+    el.innerHTML = `
+      <h2 class="mb-2">Next Milestone</h2>
+      <p class="text-muted" style="font-size: var(--fs-sm);">Pick up where the trail continues on the Learn page.</p>
+      <a class="btn btn--primary btn--sm mt-3" href="learn.html">Go to Learn →</a>
+    `;
+    return;
+  }
+
   if (!rec) {
     el.innerHTML = `
       <h2 class="mb-2">Next Milestone</h2>
