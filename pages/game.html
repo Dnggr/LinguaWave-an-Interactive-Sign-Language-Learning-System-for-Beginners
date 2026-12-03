@@ -78,7 +78,7 @@
     </aside>
     <main class="app-main" id="main">
       <section class="game-picker">
-        <header class="game-picker__intro"><div><p class="gm-kicker">PRACTICE GAMES</p><h1 class="gm-title">Choose a game</h1><p>Pick a mode and start practicing.</p></div></header>
+        <header class="game-picker__intro"><div><h1 class="gm-title">Choose a game</h1><p>Pick a mode and start practicing.</p></div></header>
         <aside class="game-lock" id="game-lock" role="region" aria-labelledby="game-lock-title" hidden>
           <span class="game-lock__mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span>
           <div class="game-lock__body">
@@ -93,34 +93,34 @@
         </aside>
         <div class="game-picker__grid">
           <a class="game-mode game-mode--sentence" href="construct-sentence.html">
-            <span class="game-mode__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="5" height="6" rx="1"/><rect x="10" y="5" width="5" height="6" rx="1"/><rect x="17" y="5" width="4" height="6" rx="1"/><path d="M5 17h14"/></svg></span>
+            <span class="gm-preview gm-preview--sentence" aria-hidden="true"><span class="gm-pv-row"><span class="gm-pv-tile">I</span><span class="gm-pv-tile">want</span><span class="gm-pv-tile is-ghost"></span></span><span class="gm-pv-row"><span class="gm-pv-slot is-filled">I</span><span class="gm-pv-slot is-filled">want</span><span class="gm-pv-slot"></span></span></span>
             <div class="game-mode__body">
-              <span class="game-mode__eyebrow">DRAG &amp; DROP · FROM MEMORY</span>
+              <span class="game-mode__eyebrow">Drag and drop, from memory</span>
               <h2>Construct a Sentence</h2>
               <p>Memorize the signs, then drag the videos into the right order to build the sentence.</p>
               <span class="game-mode__meta">No camera needed</span>
             </div>
-            <span class="game-mode__action">Play Construct a Sentence <span aria-hidden="true">→</span></span>
+            <span class="game-mode__action">Play Construct a Sentence</span>
           </a>
           <a class="game-mode game-mode--wall" href="wall-breaker.html">
-            <span class="game-mode__icon" data-lw-icon="brick_wall" aria-hidden="true"></span>
+            <span class="gm-preview gm-preview--wall" aria-hidden="true"><span class="gm-pv-brick">A</span><span class="gm-pv-brick is-broken">B</span><span class="gm-pv-brick">C</span><span class="gm-pv-brick">D</span><span class="gm-pv-brick is-broken">E</span><span class="gm-pv-brick">F</span><span class="gm-pv-brick is-broken">G</span><span class="gm-pv-brick">H</span><span class="gm-pv-brick">I</span><span class="gm-pv-brick is-broken">J</span></span>
             <div class="game-mode__body">
-              <span class="game-mode__eyebrow">FREE ORDER</span>
+              <span class="game-mode__eyebrow">Any order</span>
               <h2>Wall Breaker</h2>
               <p>Break every sign brick in any order. Hold static signs or record motion signs.</p>
               <span class="game-mode__meta">Uses your camera</span>
             </div>
-            <span class="game-mode__action">Play Wall Breaker <span aria-hidden="true">→</span></span>
+            <span class="game-mode__action">Play Wall Breaker</span>
           </a>
           <a class="game-mode game-mode--time" href="time-attack.html">
-            <span class="game-mode__icon" data-lw-icon="zap" aria-hidden="true"></span>
+            <span class="gm-preview gm-preview--time" aria-hidden="true"><span class="gm-pv-letters"><span class="gm-pv-letter is-done">C</span><span class="gm-pv-letter is-active">A</span><span class="gm-pv-letter">T</span></span><span class="gm-pv-clock">12.4s</span></span>
             <div class="game-mode__body">
-              <span class="game-mode__eyebrow">IN ORDER · AGAINST THE CLOCK</span>
+              <span class="game-mode__eyebrow">In order, against the clock</span>
               <h2>Time Attack</h2>
               <p>Fingerspell four random words (3, 4, 7 and 9 letters) as fast as you can. Longer words earn more XP.</p>
               <span class="game-mode__meta">Uses your camera</span>
             </div>
-            <span class="game-mode__action">Play Time Attack <span aria-hidden="true">→</span></span>
+            <span class="game-mode__action">Play Time Attack</span>
           </a>
         </div>
       </section>

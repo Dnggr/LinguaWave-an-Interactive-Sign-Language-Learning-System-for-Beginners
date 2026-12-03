@@ -17,7 +17,7 @@ function getMissionParam() {
 function statusMeta(status) {
   switch (status) {
     case 'done': return { label: 'Completed', badge: 'badge--done' };
-    case 'current': return { label: 'In Progress', badge: 'badge--intermediate' };
+    case 'current': return { label: 'In progress', badge: 'badge--intermediate' };
     case 'locked': return { label: 'Locked', badge: 'badge--locked' };
     default: return { label: 'Available', badge: 'badge--basic' };
   }
@@ -34,6 +34,13 @@ function signsInMission(mission) {
     }
   });
   return out;
+}
+
+// "Letter A", "Letter B"…: when every title shares its first word, chips show only the rest (the full title stays in aria-label).
+function sharedTitlePrefix(titles) {
+  if (titles.length < 3) return '';
+  const first = titles[0].split(' ')[0] + ' ';
+  return first.length > 1 && titles.every((t) => t.startsWith(first) && t.length > first.length) ? first : '';
 }
 
 function signTitle(mission, signId) {
@@ -139,9 +146,11 @@ function render(mission, status) {
   // Locked or pending chips render as a non-focusable <span> (no href) — that is the enforcement, not just styling.
   // level+category+sign identify the entry even if a signId is reused; camera-practice.html boot() re-checks against direct URLs.
   const signs = signsInMission(mission);
+  const prefix = sharedTitlePrefix(signs.map((id) => signTitle(mission, id)));
   const chips = signs
     .map((id) => {
-      const label = signTitle(mission, id);
+      const full = signTitle(mission, id);
+      const label = prefix ? `<span aria-label="${full}">${full.slice(prefix.length)}</span>` : full;
       if (locked) {
         return `<span class="sign-chip sign-chip--locked" aria-disabled="true" title="Locked: ${lockReason}">${label}</span>`;
       }
@@ -221,8 +230,8 @@ function render(mission, status) {
 
     <div class="mo-facts">
       <div class="card mo-fact">
-        <p class="mo-fact__label">Estimated effort</p>
-        <p class="mo-fact__value">~${estimateMinutes(mission)} min <span class="text-muted">(estimate)</span></p>
+        <p class="mo-fact__label">Estimated time</p>
+        <p class="mo-fact__value">About ${estimateMinutes(mission)} min</p>
       </div>
       <div class="card mo-fact mo-fact--hearts">
         <p class="mo-fact__label">Mastery Hearts</p>
@@ -230,21 +239,13 @@ function render(mission, status) {
       </div>
     </div>
 
-    <!-- "Know some already?" (was here, permanently disabled/"Coming
-         soon") REMOVED this session rather than wired up — it would
-         have been a second implementation of exactly what "🎯 Start
-         Mastery Quiz" below already does correctly: an advanced
-         learner who already knows the mission's signs can go straight
-         to that button, pass it, and markMissionComplete() (see
-         js/missions.js) marks the whole mission done, not just the
-         quiz item. Leaving a visibly-disabled duplicate button next to
-         a working one read as a broken promise rather than a real gap. -->
+
     <div class="mo-actions">
       ${locked ? '' : `<a href="${lessonUrl}" class="btn btn--primary btn--lg">${startLabel}</a>`}
       ${locked ? '' : `
         <button type="button" class="btn btn--secondary btn--lg" id="mo-start-quiz"
                 data-quiz-url="${quizUrl}" ${outOfHearts ? 'disabled' : ''}>
-          ${window.LWIcons.markup('current', { size: 'sm' })}<span class="lw-icon-label">Start Mastery Quiz</span>
+          ${window.LWIcons.markup('questions', { size: 'sm' })}<span class="lw-icon-label">Start Mastery Quiz</span>
         </button>
       `}
       ${nextBtn}

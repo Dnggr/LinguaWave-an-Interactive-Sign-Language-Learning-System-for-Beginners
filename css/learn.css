@@ -105,8 +105,7 @@ button.category-card {
   background: linear-gradient(135deg, var(--clr-accent-soft), transparent 60%);
 }
 .sidebar-panel__title {
-  font-size: var(--fs-xs); font-weight: 700; text-transform: uppercase;
-  letter-spacing: .06em; color: var(--clr-text-muted); margin-bottom: var(--space-3);
+  font-size: var(--fs-xs); font-weight: 700; color: var(--clr-text-muted); margin-bottom: var(--space-3);
 }
 
 /* --pct (0-100) is set inline by js/learn.js renderSidebar(). */
@@ -343,3 +342,12 @@ button.category-card {
   .chapter-rail__btn, .chapter-rail__tip { transition: none; }
   .chapter-rail__btn:hover { transform: none; }
 }
+/* js/learn.js renderList(): locked chapters after the first are hidden behind this toggle. */
+.trail-group[hidden] { display: none; }
+.trail-more {
+  width: 100%; min-height: 44px; margin-top: var(--space-2); padding: var(--space-3);
+  border: 1px dashed var(--clr-border); border-radius: var(--radius-lg); background: none;
+  color: var(--clr-accent); font: inherit; font-weight: 600; cursor: pointer;
+}
+.trail-more:hover { border-color: var(--clr-accent); background: var(--clr-accent-soft); }
+.trail-more:focus-visible { outline: 2px solid var(--clr-accent); outline-offset: 2px; }

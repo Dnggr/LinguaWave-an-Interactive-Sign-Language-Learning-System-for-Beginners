@@ -31,7 +31,7 @@ function orientationPending() {
 function statusMeta(status) {
   switch (status) {
     case 'done': return { label: 'Completed', badge: 'badge--done' };
-    case 'current': return { label: 'In Progress', badge: 'badge--intermediate' };
+    case 'current': return { label: 'In progress', badge: 'badge--intermediate' };
     case 'locked': return { label: 'Locked', badge: 'badge--locked' };
     default: return { label: 'Available', badge: 'badge--basic' };
   }
@@ -56,6 +56,7 @@ const CHAPTER_ICONS = {
 };
 
 let activeQuery = '';
+let lockedChaptersShown = false;
 let railItems = [];
 let railPinnedKey = null;    // set by a rail click; released on the learner's own scroll input
 let railBound = false;
@@ -109,6 +110,7 @@ function goToRailItem(item) {
   hideRailTip();
 
   if (item.key !== 'orientation') {
+    if (item.el.hidden) setLockedChaptersShown(true);
     if (COLLAPSE_OTHERS_ON_JUMP && !activeQuery) {
       document.querySelectorAll('#path-list .trail-group[open]').forEach((d) => {
         if (d !== item.el) d.open = false;
@@ -294,6 +296,8 @@ function renderList(filterText) {
   });
 
   const railModel = [];   // one entry per chapter actually rendered below — feeds renderChapterRail()
+  // Only the first locked chapter shows by default; later locked ones sit behind one toggle (never while searching).
+  let lockedSeen = 0;
   const chapterSections = chapters
     .filter((ch) => byChapter.has(ch.id))
     .map((ch) => {
@@ -302,12 +306,13 @@ function renderList(filterText) {
       const isOpen = isFiltering || (!pendingOrientation && ch.id === currentChapterId);
       const chapterLocked = !window.LWMissions.isChapterUnlocked(ch.id, allMissions);
       const chapterComplete = doneCount === missionsInChapter.length;
+      const extraLocked = chapterLocked && !isFiltering && ++lockedSeen > 1;
       const chapterMeta = chapterLocked
         ? `<span class="badge badge--locked trail-group__lock-badge"${pendingOrientation ? ' title="Finish Orientation to unlock"' : ''}>Locked</span>`
         : `<span class="trail-group__meta">${doneCount}/${missionsInChapter.length} complete</span>`;
       railModel.push({ id: ch.id, order: ch.order, title: ch.title, locked: chapterLocked, complete: chapterComplete, done: doneCount, total: missionsInChapter.length });
       return `
-        <details class="trail-group${chapterComplete ? ' trail-group--complete' : ''}" data-chapter="${ch.id}"${isOpen ? ' open' : ''}>
+        <details class="trail-group${chapterComplete ? ' trail-group--complete' : ''}${extraLocked ? ' trail-group--extra-locked' : ''}" data-chapter="${ch.id}"${isOpen ? ' open' : ''}${extraLocked && !lockedChaptersShown ? ' hidden' : ''}>
           <summary class="trail-group__summary">
             <span class="trail-group__label">
               <span class="trail-group__title">Chapter ${ch.order} · ${ch.title}</span>
@@ -322,8 +327,24 @@ function renderList(filterText) {
       `;
     });
 
-  listEl.innerHTML = chapterSections.join('') + rowsFor(ungrouped);
+  const hiddenCount = Math.max(0, lockedSeen - 1);
+  const toggle = hiddenCount ? `
+    <button type="button" class="trail-more" id="trail-more" aria-expanded="${lockedChaptersShown}">
+      ${lockedChaptersShown ? 'Hide locked chapters' : `Show ${hiddenCount} more locked chapter${hiddenCount === 1 ? '' : 's'}`}
+    </button>` : '';
+  listEl.innerHTML = chapterSections.join('') + toggle + rowsFor(ungrouped);
   renderChapterRail(railModel);
+}
+
+function setLockedChaptersShown(shown) {
+  lockedChaptersShown = shown;
+  document.querySelectorAll('#path-list .trail-group--extra-locked').forEach((d) => { d.hidden = !shown; });
+  const btn = document.getElementById('trail-more');
+  if (btn) {
+    const n = document.querySelectorAll('#path-list .trail-group--extra-locked').length;
+    btn.setAttribute('aria-expanded', String(shown));
+    btn.textContent = shown ? 'Hide locked chapters' : `Show ${n} more locked chapter${n === 1 ? '' : 's'}`;
+  }
 }
 
 // Called only after the Firestore sync (local progress can be stale on a second device) and on bfcache restore, never on the first
@@ -365,6 +386,7 @@ function initPage() {
 
   // Delegated on #path-list because renderList() replaces row markup wholesale; locked rows are non-navigable <div>s.
   document.getElementById('path-list').addEventListener('click', (e) => {
+    if (e.target.closest('#trail-more')) { setLockedChaptersShown(!lockedChaptersShown); return; }
     const lockedRow = e.target.closest('.path-row--locked');
     if (!lockedRow) return;
     e.preventDefault();

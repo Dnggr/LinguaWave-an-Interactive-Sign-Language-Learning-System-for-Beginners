@@ -254,7 +254,7 @@
     if (a.classList.contains('game-mode--locked')) return;
     a.__origHref = a.getAttribute('href');
     var action = a.querySelector('.game-mode__action');
-    if (action) { a.__origAction = action.innerHTML; action.innerHTML = LOCK_ICON + '<span>Locked</span>'; }
+    if (action) { a.__origAction = action.innerHTML; action.innerHTML = LOCK_ICON + '<span>Unlocks after Chapter 1</span>'; }
     a.removeAttribute('href');
     a.setAttribute('role', 'link');
     a.setAttribute('aria-disabled', 'true');

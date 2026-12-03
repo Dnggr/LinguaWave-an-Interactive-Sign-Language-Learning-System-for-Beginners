@@ -482,8 +482,6 @@ html.lw-theme-switching :not(:is(.theme-switch, .theme-segmented, .theme-switch 
   border-radius: var(--radius-pill);
   font-size: var(--fs-xs);
   font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: .06em;
 }
 .badge--basic        { background: var(--clr-blue-soft);   color: var(--clr-accent-text); }
 .badge--medium       { background: var(--clr-yellow-soft); color: var(--clr-yellow); }

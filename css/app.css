@@ -19,7 +19,7 @@ main.app-main {
     radial-gradient(500px 260px at 92% 0, var(--clr-violet-soft, var(--clr-accent-soft)), transparent 70%);
   background-repeat: no-repeat;
 }
-/* Page title accent bar: page headers only, never lesson/quiz/game content titles. */
+/* Page title accent bar: page headers only, never lesson/quiz/game content titles or the dashboard greeting. */
 main.app-main > .section:first-child > .container > h1:first-child::after,
 main.app-main > .section:first-child > .container > div > h1:first-child::after,
 .game-picker__intro h1::after,
@@ -27,6 +27,7 @@ main.app-main > .section:first-child > .container > div > h1:first-child::after,
   content: ''; display: block; width: 48px; height: 4px; margin-top: var(--space-3);
   border-radius: var(--radius-pill); background: linear-gradient(90deg, var(--clr-accent), var(--clr-violet, var(--clr-accent)));
 }
+.dash-greeting h1::after { display: none !important; }
 
 .hero-row {
   display: grid;
@@ -201,8 +202,6 @@ main.app-main > .section:first-child > .container > div > h1:first-child::after,
   font-weight: 700;
   font-size: var(--fs-sm);
   color: var(--clr-text-muted);
-  text-transform: uppercase;
-  letter-spacing: .04em;
 }
 
 .mo-progress { display: flex; align-items: center; gap: var(--space-3); margin: var(--space-4) 0; }
@@ -469,8 +468,6 @@ main.app-main > .section:first-child > .container > div > h1:first-child::after,
   font-size: var(--fs-xs);
   font-weight: 600;
   color: var(--clr-accent);
-  text-transform: uppercase;
-  letter-spacing: .04em;
   margin-right: var(--space-1);
 }
 .lesson-review-nav__btn {
@@ -495,21 +492,8 @@ main.app-main > .section:first-child > .container > div > h1:first-child::after,
   color: var(--clr-text-muted);
   text-align: right;
 }
-/* js/lesson.js updateTrack() sets --p on the dot and the fill. The bar is an inline-size container so 1cqw = 1% of its width. */
-.lesson-track__bar { position: relative; container-type: inline-size; }
-.lesson-track__dot {
-  position: absolute;
-  top: 50%;
-  left: 0;
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-  background: var(--clr-surface);
-  border: 2px solid var(--clr-text);
-  transform: translate(calc(var(--p, 0) * 1cqw - 50%), -50%);
-  transition: transform var(--dur-slow) var(--ease);
-  pointer-events: none;
-}
+/* .progress-bar clips overflow (its fill slides), so a dot inside it shows only as two arcs; the fill + step label carry position. */
+.lesson-track__dot { display: none; }
 
 .lesson-intro { max-width: 480px; margin: 0 auto; text-align: center; }
 .lesson-intro__icon {
@@ -529,8 +513,6 @@ main.app-main > .section:first-child > .container > div > h1:first-child::after,
 .lesson-stage-label {
   font-size: var(--fs-xs);
   font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: .06em;
   color: var(--clr-accent);
   margin-bottom: var(--space-2);
 }
@@ -1323,8 +1305,6 @@ body:has(.streak-dialog[open]) { overflow: hidden; }
 .snapshot-col__label {
   font-size: var(--fs-xs);
   font-weight: 700;
-  letter-spacing: .04em;
-  text-transform: uppercase;
   color: var(--clr-text-muted);
   margin: 0 0 var(--space-3);
 }
@@ -1489,3 +1469,8 @@ html.lw-camera-unmirrored .cam-check__view video { transform: none; }
 .lesson-produce__status[data-state="ok"] { color: var(--clr-success); font-weight: 600; }
 .lesson-produce__status[data-state="warn"] { color: var(--clr-yellow); }
 .lesson-produce__stop { justify-self: start; }
+
+/* Focus mode (<body class="lw-focus"> on lesson.html, mastery-quiz.html): no app sidebar; the page's own Exit/back link is the way out. */
+body.lw-focus .app-sidebar { display: none; }
+body.lw-focus main.app-main > .section:first-child { padding-top: var(--space-6); }
+body.lw-focus .lesson-topbar { position: sticky; top: 0; z-index: 10; padding-block: var(--space-3); background: color-mix(in srgb, var(--clr-bg) 90%, transparent); backdrop-filter: blur(8px); }

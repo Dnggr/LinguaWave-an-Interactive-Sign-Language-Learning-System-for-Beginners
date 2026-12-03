@@ -113,8 +113,6 @@
 .dash-heading--secondary {
   font-size: var(--fs-base);
   font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: .04em;
   color: var(--clr-text-muted);
 }
 
@@ -188,8 +186,6 @@
 }
 .stat-tile__label {
   font-size: var(--fs-xs);
-  text-transform: uppercase;
-  letter-spacing: .06em;
   color: var(--clr-text-muted);
 }
 
@@ -525,8 +521,6 @@ a.unit-progress-row:focus-visible {
 }
 .account-meta__label {
   font-size: var(--fs-xs);
-  text-transform: uppercase;
-  letter-spacing: .06em;
   color: var(--clr-text-muted);
 }
 .account-meta__value {

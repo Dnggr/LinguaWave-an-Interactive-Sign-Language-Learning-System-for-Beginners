@@ -149,8 +149,6 @@
 
 .detection-label {
   font-size: var(--fs-xs);
-  text-transform: uppercase;
-  letter-spacing: .08em;
   color: var(--clr-text-muted);
   font-weight: 600;
 }

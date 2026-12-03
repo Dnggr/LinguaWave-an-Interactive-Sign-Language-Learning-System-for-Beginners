@@ -6451,7 +6451,8 @@ function getCategoriesForUnitV2(unitOrder) {
       goal: (curated && curated.goal) || `Learn to sign every word in ${categoryTitle}`,
       introMoment: (curated && curated.introMoment) || {
         illustration: null,
-        pitch: `A focused set of ${signIds.length} signs, one mission at a time.`,
+        generated: true,
+        pitch: `${signIds.length} signs. Watch each one, answer a quick question about it, then pass the Mastery Quiz to finish.`,
       },
       items: buildItemsForCategory(level, categoryId, categoryTitle, signIds, curated),
       results: {

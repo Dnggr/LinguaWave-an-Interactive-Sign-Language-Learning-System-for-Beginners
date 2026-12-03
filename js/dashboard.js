@@ -49,7 +49,7 @@ function tallyItems(missions) {
 function statusMeta(status) {
   switch (status) {
     case 'done': return { label: 'Completed', badge: 'badge--done' };
-    case 'current': return { label: 'In Progress', badge: 'badge--intermediate' };
+    case 'current': return { label: 'In progress', badge: 'badge--intermediate' };
     case 'locked': return { label: 'Locked', badge: 'badge--locked' };
     default: return { label: 'Available', badge: 'badge--basic' };
   }

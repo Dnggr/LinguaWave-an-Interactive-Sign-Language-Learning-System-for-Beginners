@@ -429,7 +429,7 @@ function renderMissionIntro(mission, startIndex) {
       <h1>${escapeHtml(mission.title)}</h1>
       <p class="lesson-intro__goal">${escapeHtml(mission.goal || '')}</p>
       <div class="lesson-callout lesson-intro__pitch">
-        <strong>Where you'll use it:</strong> ${escapeHtml(introMoment.pitch || '')}
+        ${introMoment.generated ? '' : '<strong>Where you\'ll use it:</strong> '}${escapeHtml(introMoment.pitch || '')}
       </div>
       <div class="lesson-actions">
         <button type="button" class="btn btn--primary btn--lg" id="lesson-intro-continue">Continue</button>
@@ -460,7 +460,7 @@ function updateTrack(mission, index, isReviewMode) {
   document.getElementById('lesson-track-fill').style.setProperty('--p', String(fillPct));
   const dot = document.getElementById('lesson-track-dot');
   if (dot) dot.style.setProperty('--p', String(dotPct));
-  document.getElementById('lesson-track-label').textContent = `Item ${displayPos} of ${displayTotal}`;
+  document.getElementById('lesson-track-label').textContent = `Step ${displayPos} of ${displayTotal}`;
 }
 
 function renderItem(mission, index) {
