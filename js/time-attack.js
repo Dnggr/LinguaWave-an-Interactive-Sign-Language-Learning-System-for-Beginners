@@ -1,11 +1,11 @@
-import { startCamera, stopCamera } from './camera/cameraUtils.js';
+import { stopCamera } from './camera/cameraUtils.js';
+import { bootVision, cameraErrorMessage } from './camera/vision-boot.js';
+import { reportScore, createTimers, withTimeout, appendBadgeChips } from './game-common.js';
 import * as E from './xp-engine.mjs';
-// Loaded on demand so a leaderboard-module failure can never stop the game from loading.
-const reportScore = (game, difficulty, result) => import('./game-scores.js').then((m) => m.submitScore(game, difficulty, result)).catch((error) => console.warn('[game-scores] unavailable:', error));
-import { initMediaPipe, processFrame, isModelReady, resetTracking } from './tracking/mediapipe.js';
+import { processFrame, resetTracking } from './tracking/mediapipe.js';
 import { drawSkeleton, clearCanvas } from './engine/renderer.js';
 import { getDetectionType, getSignData } from './engine/dictionary.js';
-import { classifyGesture, resetMotionBuffer, loadModels, loadModelLabels,
+import { classifyGesture, resetMotionBuffer,
   isClassifierReady, isSignClassifiable, getAllowedLabelsForSign } from './engine/classifier.js';
 
 const $ = (id) => document.getElementById(id);
@@ -16,8 +16,8 @@ const HOLD_GRACE_MS = 220;
 const WRONG_HOLD_MS = 700;
 const RUN_WORDS = E.CONFIG.FINGERSPELL.RUN_LENGTHS.length;   // a full run = one random word per length tier (3, 4, 7, 9 letters)
 let lastRunIds = [];                                          // ids of the previous run, so 'Play again' draws fresh words
-let ready = false, running = false, finishing = false, rafId = null, tickId = null, timers = new Set();
-let bootPromise = null, bootGeneration = 0, trackingPromise = null, modelsPromise = null, labelsPromise = null;
+let ready = false, running = false, finishing = false, rafId = null, tickId = null;
+let bootPromise = null, bootGeneration = 0;
 let words = [], targets = [], targetIndex = 0, misses = 0, heldSince = 0, lastGoodAt = 0, wrongSince = 0, wrongLabel = '', lastMissAt = 0;
 let startedAt = 0, wordLog = [], xpSessionP = Promise.resolve(null);
 let locked = false, holdTile = null;   // locked: short pause after a finished word so the learner sees it completed
@@ -43,17 +43,7 @@ function setLoadingMessage(message) {
   if (detail) detail.textContent = message;
 }
 function setMode(mode) { $('ta-cam').dataset.mode = mode; $('ta-right').dataset.mode = mode; }
-function later(fn, ms) { const id = setTimeout(() => { timers.delete(id); fn(); }, ms); timers.add(id); }
-function clearTimers() { timers.forEach(clearTimeout); timers.clear(); }
-
-
-function withTimeout(promise, ms, label) {
-  let timeoutId;
-  return Promise.race([
-    Promise.resolve(promise),
-    new Promise((_, reject) => { timeoutId = setTimeout(() => reject(new Error(`${label} timed out after ${Math.round(ms / 1000)} seconds.`)), ms); })
-  ]).finally(() => clearTimeout(timeoutId));
-}
+const { later, clear: clearTimers } = createTimers();
 
 function signContentFor(signId) {
   const M = window.LWMissions, signs = M?.content?.SIGNS || [];
@@ -244,38 +234,9 @@ async function boot() {
   bootPromise = (async () => {
     const status = $('camera-status');
     toggle(status, true);
-    status.textContent = 'Requesting camera access…';
     try {
-      if (!navigator.mediaDevices?.getUserMedia) {
-        const error = new Error(window.isSecureContext
-          ? 'This browser does not support camera access. Try an up-to-date browser.'
-          : 'Camera access requires HTTPS or localhost. Open LinguaWave from a secure local server.');
-        error.name = window.isSecureContext ? 'NotSupportedError' : 'SecurityError';
-        throw error;
-      }
-      // Start the camera first so permission/device errors are reported directly.
-      await withTimeout(startCamera(videoEl, canvasEl), 12000, 'Starting camera');
-      if (generation !== bootGeneration) { stopCamera(videoEl); return false; }
-      const stream = videoEl.srcObject;
-      if (videoEl.readyState < 2 || !stream?.getVideoTracks?.().some((track) => track.readyState === 'live')) {
-        throw new Error('The camera did not produce a live video stream. Check camera permission and try again.');
-      }
-      setLoadingMessage('Loading MediaPipe hand tracking and sign models…');
-      if (!trackingPromise) trackingPromise = initMediaPipe().catch((error) => { trackingPromise = null; throw error; });
-      if (!modelsPromise) modelsPromise = loadModels().catch((error) => { modelsPromise = null; throw error; });
-      if (!labelsPromise) labelsPromise = loadModelLabels().catch((error) => { labelsPromise = null; throw error; });
-      const remaining = new Set(['MediaPipe hand tracking', 'ASL recognition models', 'model labels']);
-      const markReady = (stage) => {
-        remaining.delete(stage);
-        if (remaining.size) setLoadingMessage(`Loaded ${stage}. Still loading ${[...remaining].join(' and ')}…`);
-      };
-      await Promise.all([
-        withTimeout(trackingPromise, 45000, 'Loading MediaPipe hand tracking').then(() => markReady('MediaPipe hand tracking')),
-        withTimeout(modelsPromise, 45000, 'Loading ASL recognition models').then(() => markReady('ASL recognition models')),
-        withTimeout(labelsPromise, 20000, 'Loading sign model labels').then(() => markReady('model labels'))
-      ]);
-      if (generation !== bootGeneration) { stopCamera(videoEl); return false; }
-      if (!isModelReady()) throw new Error('Hand tracking could not start. Refresh the page and try again.');
+      const ok = await bootVision({ video: videoEl, canvas: canvasEl, onStage: setLoadingMessage, stillWanted: () => generation === bootGeneration });
+      if (!ok) return false;
       ready = true; $('ta-cam').dataset.live = '1';
       toggle(status, false); status.textContent = '';
       return true;
@@ -283,20 +244,7 @@ async function boot() {
       console.error('[time-attack] camera/model startup failed:', error);
       stopCamera(videoEl); delete $('ta-cam').dataset.live;
       toggle(status, true);
-      const blocked = 'Camera access was blocked. Click the camera / lock icon in the address bar, set Camera to Allow, then reload this page and press Start.';
-      const messages = {
-        NotAllowedError: blocked,
-        PermissionDeniedError: blocked,
-        NotFoundError: 'No camera was found. Connect a camera and try again.',
-        NotReadableError: 'The camera is already in use or unavailable. Close other camera apps and try again.',
-        OverconstrainedError: 'The camera could not use the requested video settings. Try another camera.',
-        NotSupportedError: 'This browser does not support camera access. Try an up-to-date browser.',
-        SecurityError: 'Camera access requires HTTPS or localhost. Open LinguaWave from a secure local server.'
-      };
-      const details = messages[error?.name] || error?.message || 'Check your connection and try again.';
-      status.textContent = error?.name === 'CameraTimeoutError'
-        ? details
-        : `Startup failed: ${details}`;
+      status.textContent = cameraErrorMessage(error);
       $('ta-error-message').textContent = status.textContent;
       $('ta-error').hidden = false;
       return false;
@@ -464,10 +412,7 @@ async function finish() {
       showBreakdown(result);
       if (result.reason === 'not_enough_learned') $('ta-xp').textContent = 'No XP: learn the letters and numbers in these words first (Letters and Numbers lessons).';
       else $('ta-xp').textContent = result.counted ? `+${result.xpGained} XP${result.levelUps?.length ? ` · Level ${result.level}` : ''}` : `No XP: ${window.LWXP?.reasonText?.(result.reason) || result.reason || 'daily game limit reached'}`;
-      for (const id of result.newBadges || []) {
-        const info = window.LWXP.badgeInfo?.(id), badge = document.createElement('span');
-        badge.textContent = info?.name || id; $('ta-badges').append(badge);
-      }
+      appendBadgeChips($('ta-badges'), result.newBadges);
     }
   } catch (error) {
     console.warn('[time-attack] result submission failed:', error);

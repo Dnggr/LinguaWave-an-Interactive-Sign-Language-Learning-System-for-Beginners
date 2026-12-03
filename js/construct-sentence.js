@@ -1,6 +1,5 @@
 import { SENTENCES } from './construct-sentences.js';
-// Loaded on demand so a leaderboard-module failure can never stop the game from loading.
-const reportScore = (game, difficulty, result) => import('./game-scores.js').then((m) => m.submitScore(game, difficulty, result)).catch((error) => console.warn('[game-scores] unavailable:', error));
+import { reportScore, createTimers, withTimeout, shuffle, appendBadgeChips } from './game-common.js';
 
 const $ = (id) => document.getElementById(id);
 const root = $('cs');
@@ -23,7 +22,7 @@ const PREFER_LEARNED = false;
 
 let phase = 'idle';                          // idle | preview | playing | checking | done
 let rounds = [], roundIndex = 0, misses = 0, playMs = 0, roundStartedAt = 0;
-let tickId = null, timers = new Set(), selected = null, drag = null, justDragged = false, wasFull = false;
+let tickId = null, selected = null, drag = null, justDragged = false, wasFull = false;
 let lastEligible = 0, lastLearnedOnly = true, runCountsXp = true;
 let difficulty = DEFAULT_DIFFICULTY, runDifficulty = DEFAULT_DIFFICULTY;
 let previewId = null, previewEndsAt = 0;
@@ -37,20 +36,7 @@ const slotsEl = () => $('cs-slots');
 const poolEl = () => $('cs-pool');
 const tileIn = (slot) => slot.querySelector(':scope > .cs-tile');
 
-function later(fn, ms) { const id = setTimeout(() => { timers.delete(id); fn(); }, ms); timers.add(id); }
-function clearTimers() { timers.forEach(clearTimeout); timers.clear(); }
-function withTimeout(promise, ms, label) {
-  let id;
-  return Promise.race([
-    Promise.resolve(promise),
-    new Promise((_, reject) => { id = setTimeout(() => reject(new Error(`${label} timed out.`)), ms); })
-  ]).finally(() => clearTimeout(id));
-}
-function shuffle(list) {
-  const a = list.slice();
-  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
-  return a;
-}
+const { later, clear: clearTimers } = createTimers();
 
 function loadDifficulty() {
   try {
@@ -395,12 +381,7 @@ async function reportXp() {
     if (!session?.sessionId || !X) { box.textContent = 'XP unavailable right now (offline, or sign in with a verified account).'; return; }
     const r = await withTimeout(X.finishGame(session.sessionId, log, wrong), 15000, 'Saving the result');
     if (!r?.ok) { box.textContent = `XP not counted: ${X.reasonText?.(r?.reason) || 'unknown reason'}.`; return; }
-    for (const id of r.newBadges || []) {
-      const info = X.badgeInfo?.(id) || {}, chip = document.createElement('span');
-      window.LWIcons?.setLabel?.(chip, X.badgeIconId?.(id) || 'medal', info.name || id, { size: 'sm' });
-      if (!chip.textContent) chip.textContent = info.name || id;
-      badges.append(chip);
-    }
+    appendBadgeChips(badges, r.newBadges);
     if (r.counted && r.xpGained > 0) {
       box.textContent = `+${r.xpGained} XP${r.levelUps?.length ? ` · Level ${r.level}!` : ''}`;
       box.classList.add('is-gain');

@@ -1,12 +1,12 @@
 // Sign pool: the two labels.json files are the ONLY authority; dictionary.js `disabled` flags are never read and NONE is never playable.
-import { startCamera, stopCamera } from './camera/cameraUtils.js';
-// Loaded on demand so a leaderboard-module failure can never stop the game from loading.
-const reportScore = (game, difficulty, result) => import('./game-scores.js').then((m) => m.submitScore(game, difficulty, result)).catch((error) => console.warn('[game-scores] unavailable:', error));
-import { initMediaPipe, processFrame, isModelReady } from './tracking/mediapipe.js';
+import { stopCamera } from './camera/cameraUtils.js';
+import { bootVision, cameraErrorMessage } from './camera/vision-boot.js';
+import { reportScore, createTimers, settleWithin, shuffle, appendBadgeChips } from './game-common.js';
+import { processFrame } from './tracking/mediapipe.js';
 import { drawSkeleton, clearCanvas } from './engine/renderer.js';
 import { getDetectionType, getSignData } from './engine/dictionary.js';
 import { classifyGesture, classifyMotion, resetMotionBuffer, finalizeMotionWindow,
-         loadModels, loadModelLabels, isClassifierReady, isMotionModelReady,
+         loadModelLabels, isClassifierReady, isMotionModelReady,
          getAllowedLabelsForSign, getSignGroup, getMotionBufferStatus,
          getClassifiableSigns, isSignClassifiable, isTrainedLabel } from './engine/classifier.js';
 
@@ -23,7 +23,7 @@ const HAND_LOST_MS = 1200;        // motion: hand gone this long mid-recording -
 const AFTER_MOTION_MS = 800;      // motion: pause before static detection resumes
 const ROWS = 3, STORE = 'lw_game_v2';
 
-let bricks = [], running = false, rafId = null, timers = new Set();
+let bricks = [], running = false, rafId = null;
 let stats = { correct: 0, wrong: 0, size: 0 }, startedAt = 0, tickId = null, engineReady = false, booting = false;
 let phase = 'static';             // 'static' | 'countdown' | 'waiting' | 'recording' | 'cooldown'
 let heldBrick = null, holdSince = 0, lastGoodAt = 0, ignoreGroup = null;
@@ -82,10 +82,8 @@ async function initializeGameProgress() {
 }
 gameProgressReady = initializeGameProgress();
 
-const later = (fn, ms) => { const t = setTimeout(() => { timers.delete(t); fn(); }, ms); timers.add(t); return t; };
-const clearTimers = () => { timers.forEach(clearTimeout); timers.clear(); };
+const { later, clear: clearTimers } = createTimers();
 const fmt = (ms) => { const s = Math.floor(ms / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
-const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const setStatus = (msg) => { const el = $('camera-status'); el.textContent = msg; el.style.display = msg ? 'flex' : 'none'; };
 const remaining = (type) => bricks.filter(b => !b.broken && (!type || b.type === type));
 const secs = (ms) => (ms / 1000).toFixed(1) + 's';
@@ -140,13 +138,12 @@ function dropHold() {
 }
 
 // XP, Wall Breaker and Time Attack eligibility all use the same LWXP learned-sign union.
-const withTimeout = (p, ms) => Promise.race([Promise.resolve(p), new Promise((res) => setTimeout(res, ms))]);
 const TIMED_OUT = Symbol('timeout');
 
 async function getLearnedSignIds() {
   try {
-    await withTimeout(window.LWAuth?.whenAuthReady?.(), 4000);
-    await withTimeout(window.LWMissions?.whenMissionsSyncReady?.(), 4000);
+    await settleWithin(window.LWAuth?.whenAuthReady?.(), 4000);
+    await settleWithin(window.LWMissions?.whenMissionsSyncReady?.(), 4000);
     const learned = await Promise.race([Promise.resolve(window.LWXP?.getLearnedSigns?.() || []), new Promise((res) => setTimeout(res, 4000, TIMED_OUT))]);
     if (learned === TIMED_OUT) throw new Error('Your progress is still loading. Try again in a moment.');
     return new Set(learned);
@@ -428,19 +425,14 @@ async function bootEngine() {
   if (engineReady || booting) return engineReady;
   booting = true;
   try {
-    setStatus('Loading hand tracking, camera and sign models…');
-    await Promise.all([
-      initMediaPipe(),
-      startCamera(videoEl, canvasEl),
-      loadModels(),
-    ]);
-    if (!isModelReady()) throw new Error('Hand tracking model failed to load');
-    setStatus(''); engineReady = true;
+    engineReady = await bootVision({ video: videoEl, canvas: canvasEl, onStage: setStatus });
+    setStatus('');
   } catch (e) {
     console.error('[game] boot failed:', e);
     stopCamera(videoEl);                       // don't leave the camera on after a failed boot
-    setStatus(`Could not start: ${e.message}`);
-    $('gm-pool-note').textContent = `Could not start: ${e.message}`;
+    const message = cameraErrorMessage(e);
+    setStatus(message);
+    $('gm-pool-note').textContent = message;
   }
   booting = false;
   return engineReady;
@@ -526,8 +518,8 @@ async function reportWall() {
   const box = $('gm-xp'), badges = $('gm-badges');
   if (!box) return;
   box.textContent = 'Counting XP...'; box.className = 'gm-result__xp';
-  const sess = await withTimeout(xpSessionP, 12000);
-  const r = sess && window.LWXP ? await withTimeout(window.LWXP.finishGame(sess.sessionId, brokenLog, stats.wrong), 15000) : null;
+  const sess = await settleWithin(xpSessionP, 12000);
+  const r = sess && window.LWXP ? await settleWithin(window.LWXP.finishGame(sess.sessionId, brokenLog, stats.wrong), 15000) : null;
   if (!r || !r.ok) {
     const why = r && r.reason;
     box.textContent = !sess ? 'XP unavailable right now (offline or signed out).'
@@ -535,12 +527,7 @@ async function reportWall() {
       : 'XP could not be counted for this wall.';
     return;
   }
-  const B = (window.LWXP && window.LWXP.badgeInfo) || (() => ({}));
-  (r.newBadges || []).forEach((id) => {
-    const b = B(id), s = document.createElement('span'), name = document.createElement('span');
-    s.innerHTML = lwIcon(window.LWXP.badgeIconId ? window.LWXP.badgeIconId(id) : 'medal', { size: 'sm' });
-    name.textContent = b.name || id; s.appendChild(name); badges.appendChild(s);
-  });
+  appendBadgeChips(badges, r.newBadges);
   if (!r.counted) {
     box.textContent = r.reason === 'not_enough_learned' ? `No XP: a wall needs ${window.LW_XP_CONFIG ? window.LW_XP_CONFIG.GAME.MIN_LEARNED_BRICKS : 6}+ signs you've learned.` : 'No XP for this wall.';
   } else if (r.xpGained > 0) {
