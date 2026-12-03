@@ -3,7 +3,7 @@
 
 const PREF_STORAGE_KEY = 'lw-preferences';
 // js/tour.js retires any leftover showGuides value; this file never reads or writes it.
-const DEFAULT_PREFS = { reducedMotion: false };
+const DEFAULT_PREFS = { reducedMotion: false, mirrorCamera: true, lowResCamera: false };
 
 function loadPrefs() {
   try {
@@ -34,28 +34,18 @@ function initThemeSelect() {
   }
 }
 
-// Dev toggle shown only with ?dev=1; mirrors LWMissions.isEnabled()/setEnabled() with no local state.
+// Dev toggle shown only with ?dev=1. Reads/writes the 'lw-missions-enabled' key directly (same key as LWMissions.isEnabled/setEnabled)
+// so this page does not need the 450 KB js/missions.js.
+const MISSIONS_FLAG_KEY = 'lw-missions-enabled';
 function initMissionsDevBlock() {
   const block = document.getElementById('settings-missions-dev');
-  if (!block) return;
-
-  const isDev = new URLSearchParams(window.location.search).get('dev') === '1';
-  if (!isDev) return; // stays `hidden` — not shown to real learners
-
+  if (!block || new URLSearchParams(window.location.search).get('dev') !== '1') return;
   block.hidden = false;
-
   const toggle = document.getElementById('pref-missions-enabled');
   if (!toggle) return;
-
-  if (typeof window.LWMissions === 'undefined') {
-    console.warn('[settings-page.js] js/missions.js not loaded — Missions dev toggle will not work.');
-    toggle.disabled = true;
-    return;
-  }
-
-  toggle.checked = window.LWMissions.isEnabled();
+  try { toggle.checked = localStorage.getItem(MISSIONS_FLAG_KEY) === 'true'; } catch { toggle.disabled = true; return; }
   toggle.addEventListener('change', () => {
-    window.LWMissions.setEnabled(toggle.checked);
+    try { localStorage.setItem(MISSIONS_FLAG_KEY, toggle.checked ? 'true' : 'false'); } catch (e) { console.warn('[settings-page.js] could not save flag:', e); }
   });
 }
 
@@ -93,15 +83,19 @@ function initSettingsPage() {
   initMissionsDevBlock();
 
   const motionEl = document.getElementById('pref-reduced-motion');
+  const mirrorEl = document.getElementById('pref-mirror-camera');
+  const lowResEl = document.getElementById('pref-lowres-camera');
 
   // Suppress the switch transition for the initial sync only, or it visibly slides on every load when stored != HTML default.
-  const switchEls = [motionEl]
+  const switchEls = [motionEl, mirrorEl, lowResEl]
     .filter(Boolean)
     .map((input) => input.closest('.toggle-switch'))
     .filter(Boolean);
   switchEls.forEach((el) => el.classList.add('toggle-switch--no-transition'));
 
   if (motionEl) motionEl.checked = prefs.reducedMotion;
+  if (mirrorEl) mirrorEl.checked = prefs.mirrorCamera !== false;
+  if (lowResEl) lowResEl.checked = !!prefs.lowResCamera;
   applyReducedMotion(prefs.reducedMotion);
 
   // Force layout so the class-add applies before it is removed next frame.
@@ -116,6 +110,15 @@ function initSettingsPage() {
     savePrefs(prefs);
     applyReducedMotion(prefs.reducedMotion);
   });
+  mirrorEl?.addEventListener('change', () => {
+    prefs.mirrorCamera = mirrorEl.checked;
+    savePrefs(prefs);
+    document.documentElement.classList.toggle('lw-camera-unmirrored', !prefs.mirrorCamera);
+  });
+  lowResEl?.addEventListener('change', () => {
+    prefs.lowResCamera = lowResEl.checked;
+    savePrefs(prefs);
+  });
 
   // js/tour.js owns tour state; resetAll() then opens the dashboard with ?tour=1. Guarded by LWConfirmGuard since it clears the whole account's tour progress.
   const replayEl = document.getElementById('btn-replay-guides');
@@ -127,9 +130,6 @@ function initSettingsPage() {
     window.location.href = 'dashboard.html?tour=1';
   });
 
-  document.getElementById('btn-edit-profile')?.addEventListener('click', () => {
-    window.location.href = 'edit-profile.html';
-  });
 }
 
 if (document.readyState === 'loading') {

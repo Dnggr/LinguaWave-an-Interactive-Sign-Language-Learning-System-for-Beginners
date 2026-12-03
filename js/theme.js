@@ -260,18 +260,17 @@ window.addEventListener('storage', (e) => {
   }
 });
 
-// Fallback for pages whose <head> snippet lacks the Reduced Motion line; also syncs it across tabs.
-try {
-  if (JSON.parse(localStorage.getItem('lw-preferences') || '{}').reducedMotion) {
-    document.documentElement.classList.add('lw-force-reduced-motion');
-  }
-} catch (err) { }
+// Fallback for pages whose <head> snippet lacks the Reduced Motion line; also applies the camera mirror pref and syncs both across tabs.
+function applyStoredPrefs(raw) {
+  let prefs = {};
+  try { prefs = JSON.parse(raw || '{}') || {}; } catch (err) { }
+  document.documentElement.classList.toggle('lw-force-reduced-motion', !!prefs.reducedMotion);
+  document.documentElement.classList.toggle('lw-camera-unmirrored', prefs.mirrorCamera === false);
+}
+try { applyStoredPrefs(localStorage.getItem('lw-preferences')); } catch (err) { }
 
 window.addEventListener('storage', (e) => {
-  if (e.key !== 'lw-preferences') return;
-  let on = false;
-  try { on = !!JSON.parse(e.newValue || '{}').reducedMotion; } catch (err) { }
-  document.documentElement.classList.toggle('lw-force-reduced-motion', on);
+  if (e.key === 'lw-preferences') applyStoredPrefs(e.newValue);
 });
 
 systemSchemeQuery.addEventListener('change', () => {

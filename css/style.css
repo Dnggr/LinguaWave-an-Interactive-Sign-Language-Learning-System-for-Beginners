@@ -970,3 +970,7 @@ html.lw-force-reduced-motion .sk-revealing > * { animation: none; }
 @media (prefers-reduced-motion: reduce) {
   .toast { transition: opacity var(--dur-base) var(--ease); transform: translateX(-50%); }
 }
+
+/* Settings > Camera "Mirror my camera" off (js/theme.js). Video and skeleton canvas must flip together or the overlay misaligns. */
+html.lw-camera-unmirrored .camera-viewport video, html.lw-camera-unmirrored .camera-viewport canvas,
+html.lw-camera-unmirrored .gm-cam video, html.lw-camera-unmirrored .gm-cam canvas { transform: none; }

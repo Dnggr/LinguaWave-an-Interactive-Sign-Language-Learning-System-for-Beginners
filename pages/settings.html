@@ -48,6 +48,9 @@
     }
     .pref-row:last-child { border-bottom: none; }
     .pref-row__label { font-size: var(--fs-sm); font-weight: 600; color: var(--clr-text); }
+    .pref-row { gap: var(--space-4); }
+    .pref-row__hint { display: block; font-weight: 400; color: var(--clr-text-muted); margin-top: var(--space-1); }
+    .profile-card__note { font-size: var(--fs-xs); color: var(--clr-text-muted); margin: var(--space-1) 0 0; line-height: 1.5; }
   </style>
   <!-- Role guard: admin -> admin pages only, learners -> out of admin pages. Keep synchronous, in <head>. -->
   <script src="../js/role-guard.js"></script>
@@ -120,8 +123,9 @@
             <div class="profile-card__info">
               <div class="fs-lg" style="font-weight:700;" id="settings-user-name" data-user-name>—</div>
               <div class="profile-card__email" id="settings-user-email" data-user-email>—</div>
+              <p class="profile-card__note">To change your email, contact the LinguaWave team through Feedback.</p>
             </div>
-            <button class="btn btn--secondary" id="btn-edit-profile">Edit Profile</button>
+            <a class="btn btn--secondary" href="edit-profile.html">Edit Profile</a>
           </div>
 
           <!-- Message set by window.LWConfirmGuard(message) in js/settings-page.js; Confirm counts down from 5 before it can be clicked. -->
@@ -160,9 +164,9 @@
             </div>
 
             <div class="pref-row">
-              <span class="pref-row__label">Reduced Motion</span>
+              <label class="pref-row__label" for="pref-reduced-motion">Reduced motion</label>
               <label class="toggle-switch">
-                <input type="checkbox" id="pref-reduced-motion" />
+                <input type="checkbox" role="switch" id="pref-reduced-motion" />
                 <span class="toggle-switch__track"></span>
                 <span class="toggle-switch__thumb"></span>
               </label>
@@ -174,7 +178,29 @@
             </div>
           </div>
 
-          <!-- Shown only with ?dev=1 (initMissionsDevBlock()). Shares the 'lw-missions-enabled' localStorage key with js/missions.js. -->
+          <div class="card mt-6" id="settings-camera">
+            <h2 class="mb-2">Camera</h2>
+
+            <div class="pref-row">
+              <label class="pref-row__label" for="pref-mirror-camera">Mirror my camera<span class="pref-row__hint">Show your video like a mirror. Detection works the same either way.</span></label>
+              <label class="toggle-switch">
+                <input type="checkbox" role="switch" id="pref-mirror-camera" />
+                <span class="toggle-switch__track"></span>
+                <span class="toggle-switch__thumb"></span>
+              </label>
+            </div>
+
+            <div class="pref-row">
+              <label class="pref-row__label" for="pref-lowres-camera">Low-resolution mode<span class="pref-row__hint">Uses 640×480 so slower devices keep up. Applies the next time the camera starts.</span></label>
+              <label class="toggle-switch">
+                <input type="checkbox" role="switch" id="pref-lowres-camera" />
+                <span class="toggle-switch__track"></span>
+                <span class="toggle-switch__thumb"></span>
+              </label>
+            </div>
+          </div>
+
+          <!-- Shown only with ?dev=1 (initMissionsDevBlock()). Shares the 'lw-missions-enabled' localStorage key with js/missions.js (read directly; missions.js is not loaded here). -->
           <div class="card mt-6" id="settings-missions-dev" hidden>
             <h2 class="mb-2">Developer</h2>
             <p class="text-muted" style="font-size: var(--fs-sm);">
@@ -204,8 +230,6 @@
   </div>
 
   <script src="../js/main.js"></script>
-  <!-- defer is safe: tour.js/settings-page.js only touch window.LWMissions inside DOMContentLoaded handlers. -->
-  <script defer src="../js/missions.js"></script>
   <script src="../js/tour.js"></script>
   <script src="../js/avatars.js"></script>
   <script src="../js/confirm-modal.js"></script>

@@ -458,6 +458,9 @@
     var onPicker = !!document.getElementById('game-lock');
     var onGamePage = GAME_PAGES.test(window.location.pathname);
     if (!onPicker && !onGamePage && !links.length) return;
+    // Elsewhere the gate only pulses the sidebar link; skip it on pages that don't load missions.js themselves (e.g. Settings) rather
+    // than injecting 450 KB for a cosmetic pulse. The pulse is not used up, so it plays on the next page that has missions data.
+    if (!onPicker && !onGamePage && !window.LWMissions && !pageLoadsScript(MISSIONS_SRC)) return;
 
     var notice = false;
     try { notice = sessionStorage.getItem(NOTICE_KEY) === '1'; } catch (e) {  }

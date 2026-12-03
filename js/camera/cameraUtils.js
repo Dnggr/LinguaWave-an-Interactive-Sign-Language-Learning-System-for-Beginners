@@ -12,11 +12,14 @@ export async function startCamera(videoElement, canvasElement) {
 
   // Resolution is only an `ideal` hint (hard constraints caused zoom/crop); css/lesson-camera.css uses object-fit: contain so mismatches letterbox.
   // 1280x720 gives Holistic a sharper hand crop; try 960x540 or 640x480 on slow machines.
+  // Settings > Camera "Low-resolution mode" (lw-preferences.lowResCamera) trades crop sharpness for speed on weak devices.
+  let lowRes = false;
+  try { lowRes = !!JSON.parse(localStorage.getItem('lw-preferences') || '{}').lowResCamera; } catch { /* default resolution */ }
   const constraints = {
     video: {
       facingMode: 'user',
-      width:  { ideal: 1280 },
-      height: { ideal: 720 },
+      width:  { ideal: lowRes ? 640 : 1280 },
+      height: { ideal: lowRes ? 480 : 720 },
       frameRate: { ideal: 30, max: 30 },
     },
     audio: false,
