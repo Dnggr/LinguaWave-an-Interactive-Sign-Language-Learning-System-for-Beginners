@@ -26,7 +26,9 @@
   <noscript><link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;600;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet" /></noscript>
   <link rel="stylesheet" href="../css/style.css" />
   <link rel="stylesheet" href="../css/lesson.css" />
+  <link rel="stylesheet" href="../css/app.css" />
   <link rel="stylesheet" href="../css/lesson-camera.css" />
+  <link rel="stylesheet" href="../css/camera-practice.css" />
   <link rel="stylesheet" href="../css/toast.css" />
   <link rel="stylesheet" href="../css/tour.css" />
   <link rel="stylesheet" href="../css/sidebar-search.css" />
@@ -44,6 +46,8 @@
   </script>
   <!-- Role guard: admin -> admin pages only, learners -> out of admin pages. Keep synchronous, in <head>. -->
   <script src="../js/role-guard.js"></script>
+  <script src="../js/mobile-nav.js" defer></script>
+  <script src="../js/game-gate.js" defer></script>
   <link rel="stylesheet" href="../css/xp.css" />
   <!-- Mobile/tablet layer — must stay after every other stylesheet. -->
   <link rel="stylesheet" href="../css/responsive.css" />
@@ -56,17 +60,40 @@
   <!-- Skip link must stay the first element in <body>; it targets #lesson-content on .lesson-header. -->
   <a href="#lesson-content" class="skip-link">Skip to lesson content</a>
 
-  <nav class="navbar">
-    <div class="container navbar__inner">
-      <a href="dashboard.html" class="navbar__logo">Lingua<span>Wave</span></a>
-      <ul class="navbar__links">
-        <!-- href set by js/camera-practice.js updateLessonMeta() once the sign's mission is known. -->
-        <li><a href="learn.html" id="btn-back-to-lessons">← Back to lessons</a></li>
-        <li><a href="dashboard.html">Dashboard</a></li>
-        <li><a href="learn.html" class="active">Learn</a></li>
-      </ul>
-      <div class="navbar__user">
-        <span><span aria-hidden="true" data-lw-icon="user" data-lw-icon-size="sm"></span> <span data-user-name>Learner</span></span>
+  <div class="app-shell">
+    <aside class="app-sidebar">
+      <a href="dashboard.html" class="app-sidebar__logo">Lingua<span>Wave</span></a>
+      <nav class="app-sidebar__nav" aria-label="Main">
+        <a href="dashboard.html" class="app-sidebar__link">
+          <span class="app-sidebar__icon" aria-hidden="true" data-lw-icon="dashboard"></span>
+          Dashboard
+        </a>
+        <a href="learn.html" class="app-sidebar__link active" aria-current="page">
+          <span class="app-sidebar__icon" aria-hidden="true" data-lw-icon="learn"></span>
+          Learn
+        </a>
+        <a href="progress.html" class="app-sidebar__link">
+          <span class="app-sidebar__icon" aria-hidden="true" data-lw-icon="progress"></span>
+          Progress
+        </a>
+        <a href="game.html" class="app-sidebar__link">
+          <span class="app-sidebar__icon" aria-hidden="true" data-lw-icon="game"></span>
+          Game
+        </a>
+        <a href="leaderboard.html" class="app-sidebar__link">
+          <span class="app-sidebar__icon" aria-hidden="true" data-lw-icon="trophy"></span>
+          Leaderboard
+        </a>
+        <a href="feedback.html" class="app-sidebar__link">
+          <span class="app-sidebar__icon" aria-hidden="true" data-lw-icon="feedback"></span>
+          Feedback
+        </a>
+        <a href="settings.html" class="app-sidebar__link">
+          <span class="app-sidebar__icon" aria-hidden="true" data-lw-icon="settings"></span>
+          Settings
+        </a>
+      </nav>
+      <div class="app-sidebar__foot">
         <button class="theme-switch" id="theme-toggle" type="button" role="switch"
                 aria-checked="false" title="Switch to dark theme" aria-label="Switch to dark theme">
           <span class="theme-switch__check">
@@ -76,213 +103,162 @@
         </button>
         <a href="#" class="btn btn--ghost btn--sm" data-logout="../index.html">Log out</a>
       </div>
-    </div>
-  </nav>
+    </aside>
 
-  <section class="section section--sm">
-    <div class="container container--wide">
-      <div class="course-layout">
-        <!-- Static loading placeholder; renderCourseSidebar() replaces this aside's innerHTML. -->
-        <aside class="course-sidebar" id="course-sidebar" aria-label="Course outline" data-sk>
-          <div class="sk-group" role="status" style="padding:var(--space-3)"><span class="sr-only">Loading course outline…</span><span class="sk sk--line" style="--w:70%;--h:1rem"></span><span class="sk sk--line" style="--w:90%;--h:1rem"></span><span class="sk sk--line" style="--w:55%;--h:1rem"></span><span class="sk sk--line" style="--w:80%;--h:1rem"></span><span class="sk sk--line" style="--w:65%;--h:1rem"></span><span class="sk sk--line" style="--w:85%;--h:1rem"></span></div>
-        </aside>
-      <div class="lesson-layout">
+    <main class="app-main cp-main">
+      <section class="section section--sm cp">
+        <div class="container">
 
-        <div class="lesson-content-panel">
-
-          <div class="lesson-header" id="lesson-content" tabindex="-1">
-            <div class="lesson-letter" id="lesson-letter">A</div>
-            <div>
-              <h1 id="lesson-title">Letter A</h1>
-              <p class="text-muted" id="lesson-subtitle">ASL Alphabet</p>
+          <header class="cp-head">
+            <!-- href set by js/camera-practice.js updateLessonMeta() once the sign's mission is known. -->
+            <a href="learn.html" class="back-link cp-back" id="btn-back-to-lessons">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+              Back to the mission
+            </a>
+            <div class="cp-head__row">
+              <div class="lesson-header" id="lesson-content" tabindex="-1">
+                <div class="lesson-letter" id="lesson-letter">A</div>
+                <div>
+                  <h1 id="lesson-title">Letter A</h1>
+                  <p class="text-muted" id="lesson-subtitle">ASL Alphabet</p>
+                </div>
+              </div>
+              <!-- Sign switcher: #course-sidebar is rendered by renderCourseSidebar(); it lives in this dropdown instead of a column. -->
+              <details class="cp-jump" id="cp-jump">
+                <summary class="cp-jump__toggle">
+                  <span id="lesson-counter">Sign 1 of 1</span>
+                  <span class="cp-jump__action">All signs</span>
+                  <svg class="cp-jump__chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                </summary>
+                <aside class="course-sidebar cp-jump__panel" id="course-sidebar" aria-label="Course outline" data-sk>
+                  <div class="sk-group" role="status" style="padding:var(--space-3)"><span class="sr-only">Loading course outline…</span><span class="sk sk--line" style="--w:70%;--h:1rem"></span><span class="sk sk--line" style="--w:90%;--h:1rem"></span><span class="sk sk--line" style="--w:55%;--h:1rem"></span><span class="sk sk--line" style="--w:80%;--h:1rem"></span></div>
+                </aside>
+              </details>
             </div>
-          </div>
+          </header>
 
-          <div class="lesson-video-wrap mt-8">
-            <h2 class="heading-md">Watch the Sign in Motion</h2>
-            <div class="lesson-video mt-4">
-              <!-- js/camera-practice.js applyLessonVideo() shows exactly one player per sign from its missions.js videoUrl (YouTube embed -> iframe, else <video>). Do not hardcode a URL here. -->
-              <video
-                id="lesson-video"
-                autoplay
-                loop
-                muted
-                playsinline
-              >
-                <source type="video/mp4" />
-                Your browser does not support the video tag.
-              </video>
-              <!-- src stays about:blank until camera-practice.js fills it from missions.js `videoUrl`. -->
-              <iframe
-                id="lesson-video-embed"
-                width="560" height="315"
-                src="about:blank"
-                title="Sign demonstration video"
-                frameborder="0"
-                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-                referrerpolicy="strict-origin-when-cross-origin"
-                allowfullscreen
-                hidden
-              ></iframe>
-              <button
-                type="button"
-                id="lesson-video-shield"
-                class="lesson-video__shield"
-                aria-label="Show video controls"
-                hidden
-              ></button>
+          <div class="cp-grid">
+
+            <div class="camera-panel cp-stage">
+              <div class="camera-viewport">
+                <!-- #camera-status is the full-screen boot overlay only (hidden once live). Do not use it for post-boot notices; use #classifier-warn. -->
+                <div class="camera-status camera-status--loading" id="camera-status">Starting camera…</div>
+                <!-- Non-blocking face warning, written by setFaceWarn(); detection needs face-relative landmarks for every sign. -->
+                <div id="face-warn" class="cp-warn cp-warn--face" style="display:none;"></div>
+                <video id="lw-webcam" autoplay playsinline muted aria-label="Live webcam feed for sign detection"></video>
+                <canvas id="lw-canvas" aria-hidden="true"></canvas>
+                <div class="hand-status-pill hand-status-pill--none" id="hand-status-pill">No hand detected</div>
+                <!-- Readout over the feed; --hold on .camera-viewport (0..1) drives the ring while a correct static sign is held. -->
+                <div class="detection-panel cp-readout" aria-live="polite">
+                  <span class="cp-ring" aria-hidden="true"></span>
+                  <span class="cp-readout__text">
+                    <span class="detection-value" id="detected-sign">–</span>
+                    <span class="confidence-text" id="confidence-text">0%</span>
+                  </span>
+                  <span class="confidence-track cp-readout__bar" aria-hidden="true"><span class="confidence-bar-fill" id="confidence-bar-fill"></span></span>
+                </div>
+              </div>
+
+              <!-- Non-blocking classifier warning (setClassifierWarn()) below the camera, so the feed stays visible if the model fails to load. -->
+              <div id="classifier-warn" class="cp-warn cp-warn--error" style="display:none;"></div>
+
+              <!-- "Try it" is the practice-mode trigger for motion signs; hidden once assessment mode starts (showNextPrompt() auto-records). -->
+              <div class="motion-buffer-wrap" id="motion-buffer-wrap">
+                <div class="motion-buffer-wrap__head">
+                  <span class="detection-label" id="motion-status-label">Collecting frames</span>
+                  <button class="motion-try-btn" id="btn-try-practice" type="button"><span aria-hidden="true" data-lw-icon="current" data-lw-icon-size="sm"></span> Try it</button>
+                </div>
+                <div class="confidence-track">
+                  <div class="confidence-bar-fill confidence-bar-fill--motion" id="motion-buffer-bar"></div>
+                </div>
+              </div>
+
+              <!-- Passing this check unlocks "Continue to Next Sign" (endAssessment()/continueToNext() in js/camera-practice.js). -->
+              <div class="assessment-panel">
+                <!-- starts hidden; startAssessment() sets display:'' -->
+                <div class="assessment-prompt-box" id="assessment-prompt-box" style="display:none;">
+                  <p class="assessment-prompt" id="assessment-prompt">Sign: "A"</p>
+                  <div class="assessment-feedback" id="assessment-feedback" style="display:none;"></div>
+                </div>
+                <!-- starts hidden; startAssessment() sets display:'' -->
+                <div class="score-display" id="score-display" style="display:none;">Score: <strong>0 / 1</strong></div>
+
+                <button class="btn btn--primary btn--full btn--lg" id="btn-start-assessment">
+                  <span aria-hidden="true" data-lw-icon="camera" data-lw-icon-size="sm"></span> Practice Check
+                </button>
+                <p class="text-muted practice-check-note">Score 80% or more to pass. Not registering? Open Tips below.</p>
+                <!-- Shown instead of the 80% note when labels.json has no class for this sign (applyPracticeCheckLock()). -->
+                <p class="text-muted practice-check-locked-note" id="practice-check-locked-note" hidden>
+                  Practice Check is locked for this sign: its detection data isn't trained yet.
+                </p>
+              </div>
             </div>
-            <p class="alert alert--info lesson-video-tip mt-4">
-              <span aria-hidden="true" data-lw-icon="camera_tips" data-lw-icon-size="sm"></span> Watch the movement once, then try to remember it before replaying.
-            </p>
-          </div>
 
-          <div class="lesson-desc card mt-8" id="lesson-desc">
-            <h2 class="heading-md">How to perform the sign</h2>
-            <p class="mt-4" id="lesson-description">
-              Make a fist with your thumb resting against the side of your
-              index finger, not tucked underneath. Hold your hand upright
-              with your palm facing the person you're signing to.
-            </p>
-            <ol class="lesson-desc__tips mt-4" id="lesson-tips">
-              <li>Close all fingers into a firm fist</li>
-              <li>Rest your thumb against the side of your index finger</li>
-              <li>Keep your wrist straight and hand relaxed</li>
-            </ol>
-            <p class="mt-4 text-muted" id="lesson-reference-link" style="display:none;"></p>
-          </div>
+            <div class="lesson-content-panel cp-side">
+              <div class="lesson-video-wrap">
+                <h2 class="cp-side__title">Watch the sign</h2>
+                <div class="lesson-video">
+                  <!-- js/camera-practice.js applyLessonVideo() shows exactly one player per sign from its missions.js videoUrl (YouTube embed -> iframe, else <video>). Do not hardcode a URL here. -->
+                  <video id="lesson-video" autoplay loop muted playsinline>
+                    <source type="video/mp4" />
+                    Your browser does not support the video tag.
+                  </video>
+                  <!-- src stays about:blank until camera-practice.js fills it from missions.js `videoUrl`. -->
+                  <iframe id="lesson-video-embed" width="560" height="315" src="about:blank" title="Sign demonstration video" frameborder="0"
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                    referrerpolicy="strict-origin-when-cross-origin" allowfullscreen hidden></iframe>
+                  <button type="button" id="lesson-video-shield" class="lesson-video__shield" aria-label="Show video controls" hidden></button>
+                </div>
+              </div>
 
-          <div class="lesson-nav mt-8">
-            <button class="btn btn--ghost" id="btn-prev">← Previous</button>
-            <button class="btn btn--primary btn--lg" id="btn-next">Next Sign →</button>
-          </div>
+              <div class="lesson-desc" id="lesson-desc">
+                <h2 class="cp-side__title">How to sign it</h2>
+                <p id="lesson-description">
+                  Make a fist with your thumb resting against the side of your index finger, not tucked underneath.
+                </p>
+                <ol class="lesson-desc__tips" id="lesson-tips">
+                  <li>Close all fingers into a firm fist</li>
+                  <li>Rest your thumb against the side of your index finger</li>
+                  <li>Keep your wrist straight and hand relaxed</li>
+                </ol>
+                <p class="text-muted" id="lesson-reference-link" style="display:none;"></p>
+              </div>
 
+              <details class="cp-more" id="cp-more">
+                <summary class="cp-more__toggle">Tips &amp; details</summary>
+                <div class="cp-more__body">
+                  <div class="camera-tips">
+                    <p class="camera-tips__title">Camera tips</p>
+                    <ul class="camera-tips__list">
+                      <li>Watch the video once, then try to sign from memory before replaying it.</li>
+                      <li>Letters: hold the sign steady for about 1.5 seconds. The ring on the camera fills while you hold.</li>
+                      <li>Motion signs: press Practice Check. A 3-2-1 countdown gives you time to get ready before it records.</li>
+                      <li>Light your hand from the front and keep it fully inside the frame, near the center.</li>
+                    </ul>
+                  </div>
+                  <div class="detection-log-inline">
+                    <div class="detection-log__header">
+                      <span class="detection-label">Detection log</span>
+                      <button class="detection-log__clear" id="btn-clear-log" type="button">Clear</button>
+                    </div>
+                    <ul class="detection-log__list" id="detection-log-list">
+                      <li class="detection-log__empty">No detections yet</li>
+                    </ul>
+                  </div>
+                </div>
+              </details>
+            </div>
+
+          </div>
         </div>
+      </section>
 
-
-        <div class="camera-panel">
-
-          <div class="camera-panel__header">
-            <h2>Live Camera</h2>
-            <div class="hand-status-pill hand-status-pill--none" id="hand-status-pill">No hand detected</div>
-          </div>
-
-          <div class="camera-viewport">
-            <!-- #camera-status is the full-screen boot overlay only (hidden once live). Do not use it for post-boot notices; use #classifier-warn. -->
-            <div class="camera-status camera-status--loading" id="camera-status">
-              ⏳ Starting camera…
-            </div>
-            
-            <!-- Non-blocking face warning, written by setFaceWarn(); detection needs face-relative landmarks for every sign. -->
-            <div
-              id="face-warn"
-              style="display:none; margin-top: 8px; padding: 10px 14px;
-                    background: rgba(240,171,25,0.10); border: 1px solid rgba(240,171,25,0.3);
-                    border-radius: 8px; font-size: 0.8rem; color: var(--clr-yellow,#f0ab19);
-                    line-height: 1.4;"
-            ></div>
-
-            <video
-              id="lw-webcam"
-              autoplay
-              playsinline
-              muted
-              aria-label="Live webcam feed for sign detection"
-            ></video>
-            <canvas id="lw-canvas" aria-hidden="true"></canvas>
-          </div>
-
-          <div class="detection-panel card mt-4">
-            <div class="detection-row">
-              <span class="detection-label">Detected sign</span>
-              <span class="detection-value" id="detected-sign">–</span>
-            </div>
-            <div class="confidence-wrap mt-3">
-              <div class="confidence-track">
-                <div class="confidence-bar-fill" id="confidence-bar-fill"></div>
-              </div>
-              <span class="confidence-text" id="confidence-text">0%</span>
-            </div>
-
-            <!-- "Try it" is the practice-mode trigger; hidden once assessment mode starts (showNextPrompt() auto-records). -->
-            <div class="motion-buffer-wrap mt-3" id="motion-buffer-wrap">
-              <div class="motion-buffer-wrap__head">
-                <span class="detection-label" id="motion-status-label">Collecting frames</span>
-                <button class="motion-try-btn" id="btn-try-practice" type="button"><span aria-hidden="true" data-lw-icon="current" data-lw-icon-size="sm"></span> Try it</button>
-              </div>
-              <div class="confidence-track">
-                <div class="confidence-bar-fill confidence-bar-fill--motion" id="motion-buffer-bar"></div>
-              </div>
-            </div>
-
-            <div class="detection-log-inline mt-4">
-              <div class="detection-log__header">
-                <span class="detection-label">Detection log</span>
-                <button class="detection-log__clear" id="btn-clear-log" type="button">Clear</button>
-              </div>
-              <ul class="detection-log__list" id="detection-log-list">
-                <li class="detection-log__empty">No detections yet</li>
-              </ul>
-            </div>
-          </div>
-
-          <!-- Non-blocking classifier warning (setClassifierWarn()) below the camera, so the feed stays visible if the model fails to load. -->
-          <div
-            id="classifier-warn"
-            style="display:none; margin-top: 8px; padding: 10px 14px;
-                   background: var(--clr-red-soft); border: 1px solid var(--clr-red-soft);
-                   border-radius: 8px; font-size: 0.8rem; color: var(--clr-red);
-                   line-height: 1.4;"
-          ></div>
-
-          <!-- Passing this check unlocks "Continue to Next Sign" (endAssessment()/continueToNext() in js/camera-practice.js). -->
-          <div class="assessment-panel mt-4">
-
-            <button class="btn btn--secondary btn--full btn--lg" id="btn-start-assessment">
-              <span aria-hidden="true" data-lw-icon="camera" data-lw-icon-size="sm"></span> Practice Check
-            </button>
-
-            <p class="text-muted practice-check-note" style="font-size: var(--fs-xs);">
-              You need at least 80% to move on. Webcam sign detection has real
-              accuracy limits, so if it's not registering, check the Camera Tips
-              below, then try again — "Practice & Retry" keeps you on this sign
-              for another attempt.
-            </p>
-
-            <!-- Shown instead of the 80% note when labels.json has no class for this sign (applyPracticeCheckLock()). -->
-            <p class="text-muted practice-check-locked-note" id="practice-check-locked-note" style="font-size: var(--fs-xs);" hidden>
-              Practice Check is locked for this sign — we haven't trained the detection data for it yet.
-            </p>
-
-            <!-- starts hidden; startAssessment() sets display:'' -->
-            <div class="assessment-prompt-box" id="assessment-prompt-box" style="display:none;">
-              <p class="assessment-prompt" id="assessment-prompt">Sign: "A"</p>
-              <div class="assessment-feedback" id="assessment-feedback" style="display:none;"></div>
-            </div>
-
-            <!-- starts hidden; startAssessment() sets display:'' -->
-            <div class="score-display mt-3" id="score-display" style="display:none;">
-              Score: <strong>0 / 1</strong>
-            </div>
-
-          </div>
-
-          <div class="camera-tips card mt-4">
-            <p class="camera-tips__title"><span aria-hidden="true" data-lw-icon="camera_tips" data-lw-icon-size="sm"></span> Camera Tips</p>
-            <ul class="camera-tips__list">
-              <li>Letters: hold the sign steady for about 1.5 seconds to register</li>
-              <li>Motion signs: click "Practice Check". You get a 3-2-1 countdown to get your hand ready before it starts capturing</li>
-              <li>Make sure your hand is well-lit and fully visible</li>
-              <li>Keep your hand centred in the frame</li>
-            </ul>
-          </div>
-
-        </div>
-
+      <div class="cp-bar lesson-nav">
+        <button class="btn btn--ghost" id="btn-prev">← Previous</button>
+        <button class="btn btn--primary btn--lg" id="btn-next">Next Sign →</button>
       </div>
-      </div>
-    </div>
-  </section>
+    </main>
+  </div>
 
   <div class="completion-overlay untrained-overlay" id="untrained-modal" style="display:none;" role="dialog" aria-modal="true" aria-labelledby="untrained-title">
     <div class="completion-card untrained-card">

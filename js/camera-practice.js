@@ -862,8 +862,15 @@ function wireSidebarSearch(el, col) {
       const t = document.activeElement;
       if (t && (/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || t.isContentEditable)) return;
       const box = document.getElementById('course-sidebar-search-input');
-      if (box) { e.preventDefault(); box.focus(); }
+      if (box) { e.preventDefault(); box.closest('details')?.setAttribute('open', ''); box.focus(); }
     });
+    // The outline sits in the #cp-jump dropdown: centre the current sign when it opens; outside click / Escape closes it.
+    const jump = document.getElementById('cp-jump');
+    if (jump) {
+      jump.addEventListener('toggle', () => { if (jump.open) scrollCourseSidebarToCurrent(document.getElementById('course-sidebar')); });
+      document.addEventListener('click', (e) => { if (jump.open && !jump.contains(e.target)) jump.open = false; });
+      document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && jump.open) { jump.open = false; jump.querySelector('summary')?.focus(); } });
+    }
   }
 }
 
@@ -2160,6 +2167,7 @@ function endAssessment() {
 // Colour reflects correctness against getActiveSignId() (current phrase step or `sign`), not just confidence.
 function updateConfidenceUI(result) {
   if (!detectedEl || !confidenceEl || !confTextEl) return;
+  setHoldRing(result);
 
   if (result.label) {
     const expectedId    = getActiveSignId();
@@ -2188,6 +2196,18 @@ function updateConfidenceUI(result) {
     confidenceEl.style.setProperty('--p', '0');
     confTextEl.textContent    = '0%';
   }
+}
+
+// Hold ring on the camera readout: debounceCount/DEBOUNCE_FRAMES is the same hold the static check accepts on.
+let viewportEl = null;
+function setHoldRing(result) {
+  viewportEl = viewportEl || document.querySelector('.camera-viewport');
+  if (!viewportEl) return;
+  const expectedId = getActiveSignId();
+  const holding = !!(result.label && result.matched && result.label === expectedId && getDetectionType(expectedId) !== 'motion');
+  const hold = holding ? Math.min(1, (debounceCount + 1) / DEBOUNCE_FRAMES) : 0;
+  viewportEl.style.setProperty('--hold', hold.toFixed(3));
+  viewportEl.dataset.held = hold >= 1 ? '1' : '';
 }
 
 function showFeedback(message, type) {

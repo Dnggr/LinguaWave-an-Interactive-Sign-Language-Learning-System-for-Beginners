@@ -1,0 +1,146 @@
+/* Camera Practice layout on the app shell. Loads after lesson-camera.css (overrides its 3-column layout) and before responsive.css.
+   The camera stage is the one loud element; the side column stays plain text on the page background. */
+
+.cp-main { padding-bottom: 0; }
+.cp .container { max-width: 1280px; }
+
+/* Header: back link, sign title, sign switcher. */
+.cp-back { margin-bottom: var(--space-3); }
+.cp-head { margin-bottom: var(--space-6); }
+.cp-head__row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); flex-wrap: wrap; }
+.cp-head .lesson-header { display: flex; align-items: center; gap: var(--space-4); margin: 0; }
+.cp-head .lesson-letter { width: 64px; height: 64px; font-size: 2rem; border-radius: var(--radius-lg); }
+.cp-head h1 { font-size: clamp(1.75rem, 2.4vw, 2.25rem); line-height: 1.1; margin: 0; }
+.cp-head h1::after { display: none; }
+.cp-head #lesson-subtitle { margin: var(--space-1) 0 0; }
+
+.cp-jump { position: relative; }
+.cp-jump__toggle {
+  list-style: none; display: inline-flex; align-items: center; gap: var(--space-3);
+  min-height: 44px; padding: var(--space-2) var(--space-4); cursor: pointer;
+  border: 1px solid var(--clr-border); border-radius: var(--radius-pill); background: var(--clr-surface);
+  font-size: var(--fs-sm); color: var(--clr-text-muted);
+}
+.cp-jump__toggle::-webkit-details-marker { display: none; }
+.cp-jump__toggle:hover { border-color: var(--clr-accent); }
+.cp-jump__toggle:focus-visible { outline: 2px solid var(--clr-accent); outline-offset: 2px; }
+.cp-jump__action { color: var(--clr-accent); font-weight: 600; }
+.cp-jump__chev { transition: transform var(--dur-base) var(--ease); color: var(--clr-accent); }
+.cp-jump[open] .cp-jump__chev { transform: rotate(180deg); }
+/* renderCourseSidebar() wraps the outline and its search in .sbq-col and writes inline sizes measured while the dropdown is closed;
+   !important makes that wrapper the dropdown panel regardless. */
+.cp-jump > .sbq-col {
+  position: absolute !important; top: calc(100% + var(--space-2)) !important; right: 0; z-index: 30 !important;
+  width: min(360px, 90vw) !important; margin: 0 !important; padding: var(--space-3);
+  background: var(--clr-surface); border: 1px solid var(--clr-border); border-radius: var(--radius-lg);
+  box-shadow: 0 18px 40px rgba(15, 23, 42, .18);
+}
+.cp-jump .cp-jump__panel {
+  position: static !important; width: auto !important; max-height: min(60vh, 480px) !important;
+  margin-top: var(--space-2) !important; border: 0; box-shadow: none; padding: 0;
+}
+
+/* Two columns: camera stage ~60%, demo + steps ~40%. */
+.cp-grid { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: var(--space-8); align-items: start; }
+
+/* Camera stage. */
+.cp-stage { position: static; gap: var(--space-4); }
+.cp-stage .camera-viewport {
+  aspect-ratio: 4 / 3; border: 0; border-radius: var(--radius-lg);
+  background: #0f172a; box-shadow: 0 20px 48px rgba(15, 23, 42, .18);
+}
+.cp-stage .camera-viewport video { position: absolute; min-height: 0; object-fit: cover; }
+.cp-stage .camera-viewport canvas { object-fit: cover; }
+/* Viewfinder corner marks: frame where the hand should go. */
+.cp-stage .camera-viewport::before {
+  content: ''; position: absolute; inset: 14px; z-index: 2; pointer-events: none;
+  --c: rgba(255, 255, 255, .7); --l: 28px; --w: 3px;
+  background:
+    linear-gradient(var(--c), var(--c)) top left / var(--l) var(--w),
+    linear-gradient(var(--c), var(--c)) top left / var(--w) var(--l),
+    linear-gradient(var(--c), var(--c)) top right / var(--l) var(--w),
+    linear-gradient(var(--c), var(--c)) top right / var(--w) var(--l),
+    linear-gradient(var(--c), var(--c)) bottom left / var(--l) var(--w),
+    linear-gradient(var(--c), var(--c)) bottom left / var(--w) var(--l),
+    linear-gradient(var(--c), var(--c)) bottom right / var(--l) var(--w),
+    linear-gradient(var(--c), var(--c)) bottom right / var(--w) var(--l);
+  background-repeat: no-repeat; border-radius: calc(var(--radius-lg) - 6px);
+}
+.cp-stage .camera-status { z-index: 12; border-radius: inherit; }
+
+/* Overlays on the feed. */
+.cp-stage .hand-status-pill { position: absolute; top: 24px; right: 24px; z-index: 5; backdrop-filter: blur(6px); }
+.cp-warn { padding: var(--space-2) var(--space-3); border-radius: var(--radius-md); font-size: var(--fs-sm); line-height: 1.4; }
+.cp-warn--face {
+  position: absolute; top: 24px; left: 24px; right: 190px; z-index: 5;
+  background: rgba(15, 23, 42, .78); color: #fde68a; backdrop-filter: blur(6px);
+}
+.cp-warn--error { background: var(--clr-red-soft); color: var(--clr-red-text); }
+
+.cp-readout {
+  position: absolute; left: 24px; bottom: 24px; z-index: 5;
+  display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto; column-gap: var(--space-3); row-gap: 6px; align-items: center;
+  min-width: 200px; max-width: calc(100% - 48px); padding: var(--space-3) var(--space-4) var(--space-3) var(--space-3);
+  margin: 0; border: 0; border-radius: var(--radius-lg);
+  background: rgba(15, 23, 42, .78); color: #f8fafc; backdrop-filter: blur(6px);
+}
+.cp-ring {
+  grid-row: 1 / span 2; width: 44px; height: 44px; border-radius: 50%;
+  background:
+    radial-gradient(closest-side, rgba(15, 23, 42, .9) 72%, transparent 74%),
+    conic-gradient(var(--clr-success) calc(var(--hold, 0) * 360deg), rgba(255, 255, 255, .18) 0);
+  transition: background .12s linear;
+}
+.camera-viewport[data-held="1"] .cp-ring { box-shadow: 0 0 0 4px rgba(16, 185, 129, .35); }
+.cp-readout__text { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-3); }
+.cp-readout .detection-value { font-size: var(--fs-lg); font-weight: 700; color: #f8fafc; }
+.cp-readout .confidence-text { color: rgba(248, 250, 252, .75); font-size: var(--fs-sm); }
+.cp-readout__bar { display: block; height: 4px; background: rgba(255, 255, 255, .18); }
+
+/* Under the camera. */
+.cp-stage .motion-buffer-wrap { margin: 0; }
+.cp-stage .assessment-panel { margin: 0; display: grid; gap: var(--space-2); }
+.cp-stage #btn-start-assessment { min-height: 56px; font-size: var(--fs-md, 1.05rem); }
+.cp-stage .practice-check-note,
+.cp-stage .practice-check-locked-note { margin: 0; font-size: var(--fs-sm); text-align: center; }
+
+/* Side column: plain sections, no cards. */
+.cp-side { display: grid; gap: var(--space-6); }
+.cp-side__title { font-size: var(--fs-md, 1.05rem); font-weight: 700; margin: 0 0 var(--space-3); }
+.cp-side .lesson-video { margin: 0; border-radius: var(--radius-lg); overflow: hidden; }
+.cp-side .lesson-desc { margin: 0; padding: 0; background: none; border: 0; box-shadow: none; }
+.cp-side .lesson-desc p { margin: 0 0 var(--space-3); line-height: 1.6; }
+.cp-side .lesson-desc__tips { margin: 0; }
+
+.cp-more { border-top: 1px solid var(--clr-border); padding-top: var(--space-3); }
+.cp-more__toggle { cursor: pointer; font-weight: 600; color: var(--clr-accent); min-height: 44px; display: flex; align-items: center; }
+.cp-more__toggle:focus-visible { outline: 2px solid var(--clr-accent); outline-offset: 2px; border-radius: var(--radius-sm, 6px); }
+.cp-more__body { display: grid; gap: var(--space-5); padding-top: var(--space-2); }
+.cp-more .camera-tips { margin: 0; padding: 0; background: none; border: 0; box-shadow: none; }
+.cp-more .camera-tips__title { font-weight: 700; margin: 0 0 var(--space-2); }
+.cp-more .detection-log-inline { margin: 0; }
+
+/* Previous / Next stay on screen. */
+.cp-bar {
+  position: sticky; bottom: 0; z-index: 20; margin: var(--space-8) 0 0;
+  display: flex; justify-content: space-between; align-items: center; gap: var(--space-4);
+  padding: var(--space-3) max(var(--space-6), calc((100% - 1280px) / 2 + var(--space-6)));
+  background: color-mix(in srgb, var(--clr-bg) 88%, transparent); backdrop-filter: blur(10px);
+  border-top: 1px solid var(--clr-border);
+}
+
+@media (max-width: 1100px) {
+  .cp-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 600px) {
+  .cp-head .lesson-letter { width: 52px; height: 52px; font-size: 1.6rem; }
+  .cp-jump { width: 100%; }
+  .cp-jump__toggle { width: 100%; justify-content: space-between; }
+  .cp-jump > .sbq-col { left: 0; right: 0; width: auto !important; }
+  .cp-warn--face { right: 24px; top: 64px; }
+  .cp-readout { left: 12px; bottom: 12px; min-width: 0; }
+  .cp-bar .btn--lg { padding-inline: var(--space-4); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cp-ring, .cp-jump__chev { transition: none; }
+}
