@@ -150,11 +150,16 @@ function applyLessonVideo(videoUrl) {
     return;
   }
 
-  // Local file: blank/hide the iframe (stops any YouTube playback) and the shield,
-  // then load the mp4. With no videoUrl at all, keep the HTML's placeholder.mp4.
+  // Local file: blank/hide the iframe (stops any YouTube playback) and the shield, then load the mp4.
+  // No videoUrl: show the "video unavailable" state directly (there is no placeholder file to fall back to).
   currentEmbedUrl = '';
   if (lessonEmbedEl)  { lessonEmbedEl.src = 'about:blank'; lessonEmbedEl.hidden = true; }
   if (lessonShieldEl) lessonShieldEl.hidden = true;
+  if (lessonVideoEl && !url) {
+    lessonVideoEl.pause();
+    setLessonVideoError(true);
+    return;
+  }
   if (lessonVideoEl) {
     lessonVideoEl.hidden = false;
     const source = lessonVideoEl.querySelector('source');
@@ -473,6 +478,12 @@ function isSignAccessible(mission, signId) {
   return order.slice(0, idx).every((prevId) => isSignLearnedInMission(mission, prevId));
 }
 
+// Same text as mission-overview.js, from LWMissions.getChapterLockReason() (mirrors the unlock rule).
+function chapterLockReason(mission) {
+  const M = window.LWMissions;
+  return (mission && M?.getChapterLockReason?.(mission.categoryGroup, M.getAllMissions())) || 'Finish the earlier chapters to unlock this one.';
+}
+
 function sidebarSignRow(cat, signId, mission, missionLocked) {
   const signData = window.LWMissions?.getSign?.(cat.level, signId);
   const label = signData?.title ?? signId;
@@ -486,7 +497,7 @@ function sidebarSignRow(cat, signId, mission, missionLocked) {
     const pending = !missionLocked; // mission is open, just this sign isn't reached yet
     const reason = pending
       ? 'Locked: finish the earlier signs in this mission first'
-      : 'Locked: finish Chapter 1 and Chapter 2 to unlock this one';
+      : `Locked: ${chapterLockReason(mission)}`;
     const stateClass = pending ? ' course-sidebar__sign--pending' : ' course-sidebar__sign--locked';
     return `<span class="course-sidebar__sign${stateClass}" aria-disabled="true" title="${reason}">` +
       `<span class="course-sidebar__sign-icon">${window.LWIcons.markup('locked', { size: 'status' })}</span>` +
@@ -522,7 +533,7 @@ function sidebarCategoryBlock(cat, opts) {
   if (missionLocked) {
     const icon = window.LWIcons.markup(cat.id);
     return `<div class="course-sidebar__cat">` +
-      `<span class="course-sidebar__cat-head course-sidebar__cat-head--locked" aria-disabled="true" title="Locked: finish Chapter 1 and Chapter 2 to unlock this one">` +
+      `<span class="course-sidebar__cat-head course-sidebar__cat-head--locked" aria-disabled="true" title="Locked: ${escapeHtml(chapterLockReason(mission))}">` +
         `<span class="course-sidebar__cat-icon">${icon}</span>` +
         `<span class="course-sidebar__cat-title">${escapeHtml(cat.title)}</span>` +
         `<span class="course-sidebar__cat-count">${window.LWIcons.markup('locked', { size: 'status' })}</span>` +
@@ -971,7 +982,7 @@ async function boot() {
     const allMissions = window.LWMissions.getAllMissions();
     if (window.LWMissions.getMissionStatus(lockedMission, allMissions) === 'locked') {
       window.LinguaWave?.showToast?.(
-        'This mission is locked. Finish Chapter 1 and Chapter 2 first.',
+        `This mission is locked. ${chapterLockReason(lockedMission)}`,
         'error'
       );
       window.location.replace(`mission-overview.html?mission=${encodeURIComponent(category)}`);

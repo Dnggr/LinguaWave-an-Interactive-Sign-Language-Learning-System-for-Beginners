@@ -132,6 +132,10 @@ function render(mission, status) {
   const el = document.getElementById('mo-content');
   const meta = statusMeta(status);
   const locked = status === 'locked';
+  // Fixed strings from LWMissions (no user input), so they are inserted unescaped.
+  const lockReason = locked
+    ? (window.LWMissions.getChapterLockReason?.(mission.categoryGroup, window.LWMissions.getAllMissions()) || 'Finish the earlier chapters to unlock this one.')
+    : '';
   // Locked or pending chips render as a non-focusable <span> (no href) — that is the enforcement, not just styling.
   // level+category+sign identify the entry even if a signId is reused; camera-practice.html boot() re-checks against direct URLs.
   const signs = signsInMission(mission);
@@ -139,7 +143,7 @@ function render(mission, status) {
     .map((id) => {
       const label = signTitle(mission, id);
       if (locked) {
-        return `<span class="sign-chip sign-chip--locked" aria-disabled="true" title="Locked: finish Chapter 1 and Chapter 2 to unlock this one">${label}</span>`;
+        return `<span class="sign-chip sign-chip--locked" aria-disabled="true" title="Locked: ${lockReason}">${label}</span>`;
       }
       if (!isSignAccessible(mission, signs, id)) {
         return `<span class="sign-chip sign-chip--pending" aria-disabled="true" title="Locked: finish the earlier signs in this mission first">${label}</span>`;
@@ -209,7 +213,7 @@ function render(mission, status) {
         <span class="mo-progress__label">${pct}% complete</span>
       </div>
     ` : `
-      <div class="note-banner">This mission is locked. Finish every mission in Chapter 1 and Chapter 2 (100%) to open all the remaining chapters.</div>
+      <div class="note-banner">This mission is locked. ${lockReason}</div>
     `}
 
     <h2 class="mt-6 mb-3">You'll practice</h2>

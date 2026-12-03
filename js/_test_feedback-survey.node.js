@@ -324,14 +324,14 @@ async function testConsistency() {
   check('admin-feedback.html gated + noindex', /class="admin-gate"/.test(fp) && /noindex/.test(fp) && /role-guard\.js/.test(fp));
   check('page title/description text', /<h1>Feedback &amp; Surveys<\/h1>/.test(fp) && /Review learner feedback submitted through LinguaWave\./.test(fp));
   check('loading / empty / error copy present',
-    /Loading feedback&hellip;/.test(fp) && /Unable to load feedback\.<br \/>Please try again\./.test(fp) &&
+    /Loading feedback(&hellip;|…)/.test(fp) && /Unable to load feedback\.<br \/>Please try again\./.test(fp) &&
     /No feedback submissions yet\./.test(read('js/admin-feedback.js')));
   check('admin-feedback.js has no browser-storage / static data source',
     !/localStorage|sessionStorage/.test(read('js/admin-feedback.js')) && !/mock|hardcoded/i.test(read('js/admin-feedback.js').replace(/^\/\*\*[\s\S]*?\*\//, '')));
   check('dashboard: feedback tile + quick link', /id="stat-feedback"/.test(read('pages/admin-dashboard.html')) &&
     /Feedback &amp; Surveys/.test(read('pages/admin-dashboard.html')) && /Review learner feedback and survey responses\./.test(read('pages/admin-dashboard.html')));
   check('reports: feedback section ids exist in html and are used by js',
-    ['report-total-feedback', 'report-feedback-by-level', 'report-recent-feedback'].every((id) =>
+    ['report-total-feedback', 'report-feedback-summary', 'report-recent-feedback'].every((id) =>
       read('pages/admin-reports.html').includes('id="' + id + '"') && read('js/admin-reports.js').includes(id)));
 }
 

@@ -6779,6 +6779,13 @@ function getCategoriesForUnitV2(unitOrder) {
     if (chapter.id === CHAPTER_2_ID) return isChapterComplete(CHAPTER_1_ID, allMissions);
     return isFullCurriculumUnlocked(allMissions);
   }
+  // Learner-facing reason a chapter is locked (null when open). Must mirror isChapterUnlocked() branch for branch.
+  function getChapterLockReason(categoryGroupId, allMissions) {
+    if (isChapterUnlocked(categoryGroupId, allMissions)) return null;
+    if (!isOrientationComplete()) return 'Finish Orientation first. It unlocks Chapter 1.';
+    if (categoryGroupId === CHAPTER_2_ID) return 'Finish every mission in Chapter 1 to unlock this chapter.';
+    return 'Finish every mission in Chapter 1 and Chapter 2 to unlock the remaining chapters.';
+  }
   // Returns 'done' | 'locked' | 'current' | 'available'.
   function getMissionStatus(mission, allMissions) {
     const progress = getMissionProgress(mission);
@@ -7166,6 +7173,7 @@ function getCategoriesForUnitV2(unitOrder) {
     isChapterComplete,
     isFullCurriculumUnlocked,
     getMissionStatus,
+    getChapterLockReason,
     getCurrentChapterId,
     getTrailNumbers,
     ui: UI_CONFIG,
