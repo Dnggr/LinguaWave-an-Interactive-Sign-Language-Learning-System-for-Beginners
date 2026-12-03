@@ -168,3 +168,20 @@ function showCameraError(message) {
     el.style.justifyContent = 'center';
   }
 }
+
+const BLOCKED = 'Camera access was blocked. Click the camera / lock icon in the address bar, set Camera to Allow, then reload this page and press Start.';
+const MESSAGES = {
+  NotAllowedError: BLOCKED,
+  PermissionDeniedError: BLOCKED,
+  NotFoundError: 'No camera was found. Connect a camera and try again.',
+  NotReadableError: 'The camera is already in use or unavailable. Close other camera apps and try again.',
+  OverconstrainedError: 'The camera could not use the requested video settings. Try another camera.',
+  NotSupportedError: 'This browser does not support camera access. Try an up-to-date browser.',
+  SecurityError: 'Camera access requires HTTPS or localhost. Open LinguaWave from a secure local server.',
+};
+
+// Learner-facing text for a camera/model startup failure (bootVision, Orientation camera check).
+export function cameraErrorMessage(error) {
+  const details = MESSAGES[error?.name] || error?.message || 'Check your connection and try again.';
+  return error?.name === 'CameraTimeoutError' ? details : `Startup failed: ${details}`;
+}

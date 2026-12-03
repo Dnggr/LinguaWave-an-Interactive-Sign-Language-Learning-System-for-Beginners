@@ -1444,3 +1444,23 @@ body:has(.streak-dialog[open]) { overflow: hidden; }
   transform: scaleY(var(--orientation-progress, 0));
   transition: transform .15s linear;
 }
+
+/* Orientation camera check (js/camera-check.js sets li[data-state] and #cam-check[data-live]). */
+.cam-check { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 320px); gap: var(--space-6); align-items: center; max-width: 720px; }
+.cam-check h2 { margin: var(--space-1) 0 var(--space-2); font-size: var(--fs-lg); }
+.cam-check__list { list-style: none; padding: 0; margin: var(--space-4) 0; display: grid; gap: var(--space-2); }
+.cam-check__list li { display: flex; align-items: flex-start; gap: var(--space-2); font-size: var(--fs-sm); color: var(--clr-text); }
+.cam-check__dot { flex: none; width: 10px; height: 10px; margin-top: 5px; border-radius: 50%; background: var(--clr-border); }
+.cam-check__list li[data-state="pending"] .cam-check__dot { background: var(--clr-accent); }
+.cam-check__list li[data-state="ok"] .cam-check__dot { background: var(--clr-success); }
+.cam-check__list li[data-state="warn"] .cam-check__dot { background: var(--clr-yellow); }
+.cam-check__list li[data-state="bad"] .cam-check__dot { background: var(--clr-red); }
+.cam-check__list li[data-state="bad"] { color: var(--clr-red-text); }
+.cam-check__status { font-size: var(--fs-sm); color: var(--clr-text-muted); margin-bottom: var(--space-3); }
+.cam-check__status:empty { display: none; }
+.cam-check__view { position: relative; aspect-ratio: 4 / 3; border-radius: var(--radius-md); background: var(--clr-surface-2); overflow: hidden; }
+.cam-check__view video, .cam-check__view canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); }
+.cam-check__view canvas { display: none; }
+.cam-check:not([data-live="1"]) .cam-check__view video { visibility: hidden; }
+html.lw-camera-unmirrored .cam-check__view video { transform: none; }
+@media (max-width: 900px) { .cam-check { grid-template-columns: 1fr; } }

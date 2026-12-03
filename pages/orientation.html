@@ -313,6 +313,25 @@
 
           </article>
 
+          <section class="card cam-check mt-8" id="cam-check" aria-labelledby="cam-check-title">
+            <div class="cam-check__body">
+              <p class="section__eyebrow">Optional · 20 seconds</p>
+              <h2 id="cam-check-title">Check your camera</h2>
+              <p class="text-muted">See if your camera, lighting and hand tracking are ready before camera practice. Nothing is recorded or uploaded.</p>
+              <ul class="cam-check__list" aria-live="polite">
+                <li data-check="camera" data-state="idle"><span class="cam-check__dot" aria-hidden="true"></span><span class="cam-check__text">Camera</span></li>
+                <li data-check="light" data-state="idle"><span class="cam-check__dot" aria-hidden="true"></span><span class="cam-check__text">Lighting</span></li>
+                <li data-check="hand" data-state="idle"><span class="cam-check__dot" aria-hidden="true"></span><span class="cam-check__text">Hand in frame</span></li>
+              </ul>
+              <p class="cam-check__status" id="cam-check-status" aria-live="polite"></p>
+              <button type="button" class="btn btn--secondary" id="cam-check-start">Start camera check</button>
+            </div>
+            <div class="cam-check__view">
+              <video id="cam-check-video" playsinline muted></video>
+              <canvas id="cam-check-canvas" aria-hidden="true"></canvas>
+            </div>
+          </section>
+
           <div class="mt-8 mb-8">
             <a href="learn.html" id="orientation-cta" class="btn btn--primary">Continue to the Learning Path →</a>
           </div>
@@ -331,6 +350,7 @@
   <script defer src="../js/missions.js"></script>
   <script src="../js/main.js"></script>
   <script defer src="../js/orientation.js"></script>
+  <script type="module" src="../js/camera-check.js"></script>
   <script>
     // The session cache can fill after first paint, so refresh the sidebar name/avatar when auth reports ready.
     window.addEventListener('lwauth-ready', function () {
