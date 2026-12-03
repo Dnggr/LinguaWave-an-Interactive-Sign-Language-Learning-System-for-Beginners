@@ -3,7 +3,8 @@
 
 const PREF_STORAGE_KEY = 'lw-preferences';
 // js/tour.js retires any leftover showGuides value; this file never reads or writes it.
-const DEFAULT_PREFS = { reducedMotion: false, mirrorCamera: true, lowResCamera: false };
+// dailyGoal: lesson steps per day (0 = off); js/dashboard.js reads the same key and default.
+const DEFAULT_PREFS = { reducedMotion: false, mirrorCamera: true, lowResCamera: false, dailyGoal: 10 };
 
 function loadPrefs() {
   try {
@@ -119,6 +120,15 @@ function initSettingsPage() {
     prefs.lowResCamera = lowResEl.checked;
     savePrefs(prefs);
   });
+  const goalEl = document.getElementById('pref-daily-goal');
+  if (goalEl) {
+    goalEl.value = String(prefs.dailyGoal);
+    if (goalEl.value !== String(prefs.dailyGoal)) goalEl.value = String(DEFAULT_PREFS.dailyGoal);   // unknown stored value
+    goalEl.addEventListener('change', () => {
+      prefs.dailyGoal = Number(goalEl.value) || 0;
+      savePrefs(prefs);
+    });
+  }
 
   // js/tour.js owns tour state; resetAll() then opens the dashboard with ?tour=1. Guarded by LWConfirmGuard since it clears the whole account's tour progress.
   const replayEl = document.getElementById('btn-replay-guides');

@@ -294,12 +294,31 @@ function renderRecommended(missions) {
   }).join('');
 }
 
+// Daily goal (Settings > Preferences, lw-preferences.dailyGoal, default 10 lesson steps; 0 hides it). Local-only like other prefs.
+function renderDailyGoal() {
+  const el = document.getElementById('dash-goal');
+  const M = window.LWMissions;
+  if (!el || typeof M?.getTodayItemCount !== 'function') return;
+  let goal = 10;
+  try { const p = JSON.parse(localStorage.getItem('lw-preferences') || '{}'); if (p.dailyGoal !== undefined) goal = Number(p.dailyGoal) || 0; } catch { /* default */ }
+  if (!goal || orientationPending()) { el.hidden = true; return; }
+  const done = M.getTodayItemCount(), met = done >= goal, pct = Math.min(100, Math.round((done / goal) * 100));
+  el.classList.toggle('is-met', met);
+  el.innerHTML = `
+    <span class="dash-goal__label">Today's goal</span>
+    <div class="dash-goal__bar"><div class="xp-bar" role="progressbar" aria-label="Daily goal progress" aria-valuemin="0" aria-valuemax="${goal}" aria-valuenow="${Math.min(done, goal)}"><i style="--p:${pct / 100}"></i></div></div>
+    <span class="dash-goal__text">${met ? `Done! ${done} steps today` : `${done} / ${goal} steps`}</span>
+    <a class="dash-goal__edit" href="settings.html#settings-preferences">Change</a>`;
+  el.hidden = false;
+}
+
 function renderDashboard() {
   const missions = window.LWMissions.getAllMissions();
   renderGreeting();
   renderMissionBanner(missions);
   renderProgressCard(missions);
   renderOrientationCard();
+  renderDailyGoal();
   renderLearningPath(missions);
   renderRecommended(missions);
 }

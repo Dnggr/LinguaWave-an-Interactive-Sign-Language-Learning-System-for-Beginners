@@ -49,6 +49,7 @@
     .pref-row:last-child { border-bottom: none; }
     .pref-row__label { font-size: var(--fs-sm); font-weight: 600; color: var(--clr-text); }
     .pref-row { gap: var(--space-4); }
+    .pref-row__select { flex: none; width: auto; padding-block: var(--space-2); font-size: var(--fs-sm); }
     .pref-row__hint { display: block; font-weight: 400; color: var(--clr-text-muted); margin-top: var(--space-1); }
     .profile-card__note { font-size: var(--fs-xs); color: var(--clr-text-muted); margin: var(--space-1) 0 0; line-height: 1.5; }
   </style>
@@ -170,6 +171,17 @@
                 <span class="toggle-switch__track"></span>
                 <span class="toggle-switch__thumb"></span>
               </label>
+            </div>
+
+            <div class="pref-row">
+              <label class="pref-row__label" for="pref-daily-goal">Daily goal<span class="pref-row__hint">Lesson steps to aim for each day. Your progress shows on the Dashboard.</span></label>
+              <select class="form-input pref-row__select" id="pref-daily-goal">
+                <option value="0">Off</option>
+                <option value="5">Casual · 5 steps</option>
+                <option value="10">Regular · 10 steps</option>
+                <option value="20">Serious · 20 steps</option>
+                <option value="30">Intense · 30 steps</option>
+              </select>
             </div>
 
             <div class="pref-row">

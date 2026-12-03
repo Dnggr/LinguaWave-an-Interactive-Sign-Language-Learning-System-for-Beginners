@@ -6710,6 +6710,11 @@ function getCategoriesForUnitV2(unitOrder) {
     });
     return out.sort((a, b) => (b.misses - a.misses) || (new Date(a.due) - new Date(b.due)));
   }
+  // Lesson steps completed on the learner's local calendar day (drives the dashboard daily goal; same day rule as streaks).
+  function getTodayItemCount(now = Date.now()) {
+    const today = localDayKey(new Date(now));
+    return Object.values(loadProgressState().completedAt || {}).filter((at) => at && localDayKey(at) === today).length;
+  }
   function getItemCompletedAt(mission, index, item) {
     const state = loadProgressState();
     return state.completedAt[itemId(mission, index, item)] || null;
@@ -7132,6 +7137,7 @@ function getCategoriesForUnitV2(unitOrder) {
     getAllMissions,
     getLiveCategoryList,
     getMissionProgress,
+    getTodayItemCount,
     getLessonProgress,
     markItemComplete,
     markMissionComplete,
