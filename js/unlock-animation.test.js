@@ -6,14 +6,14 @@ const JS_DIR = process.env.LW_JS_DIR || path.join(__dirname, '..', 'js');
 const GATE = fs.readFileSync(path.join(JS_DIR, 'game-gate.js'), 'utf8');
 const LEARN = fs.readFileSync(path.join(JS_DIR, 'learn.js'), 'utf8');
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-// The glow waits ~0.4s on screen before playing (FX_SETTLE_MS in game-gate.js) and lasts ~1.8s (CSS: 2 x 900ms).
+// Glow waits ~0.4s (FX_SETTLE_MS in game-gate.js) and lasts ~1.8s (CSS: 2 x 900ms).
 const SETTLE_WAIT = 700;    // long enough for a glow to have started
 const CLEANUP_WAIT = 2300;  // long enough for it to be over (cleanup safety net is 2.1s)
 
 let pass = 0, fail = 0;
 function check(name, cond) { (cond ? pass++ : fail++); console.log((cond ? 'PASS ' : 'FAIL ') + name); }
 
-// One simulated page load. `store` is a plain object that persists across loads (the "localStorage").
+// One simulated page load; `store` persists across loads (the "localStorage").
 function makeWindow(html, store, o) {
   const dom = new JSDOM(html, { url: 'https://app.test/pages/' + (o.page || 'dashboard.html'), runScripts: 'outside-only', pretendToBeVisual: true });
   const w = dom.window;
@@ -30,7 +30,6 @@ function saveStore(w, store) {
   for (let i = 0; i < w.localStorage.length; i++) { const k = w.localStorage.key(i); store[k] = w.localStorage.getItem(k); }
 }
 
-/* ── Game sidebar ─────────────────────────────────────────────── */
 const SIDEBAR = '<nav class="app-sidebar"><a href="dashboard.html" class="app-sidebar__link">D</a><a href="game.html" class="app-sidebar__link" id="g">Game</a></nav>';
 const gameMissions = (ch1Done) => ({
   isChapterComplete: () => ch1Done, getAllMissions: () => [], getMissionProgress: () => 0,
@@ -113,7 +112,6 @@ async function gameLoad(store, o) {
   r = await gameLoad(store, { missions: gameMissions(true) });
   check('game: a page with no Game link leaves the transition for one that has it', r.pulsing);
 
-  /* ── Only where the learner can see it ────────────────────────── */
   const seenGameFlag = () => JSON.parse(store['lw_unlock_seen_v1:u1']).game.game;
   const glows = (w) => w.document.getElementById('g').classList.contains('lw-unlock-pulse');
 
@@ -165,7 +163,6 @@ async function gameLoad(store, o) {
     w.eval(GATE); await sleep(SETTLE_WAIT); saveStore(w, store);
     check('visible: reduced motion -> no glow, and the unlock is recorded straight away', !glows(w) && seenGameFlag() === true); }
 
-  /* ── Game picker (the lock now lives in game.html, not the sidebar) ───────── */
   const PICKER_HTML = '<body>' + SIDEBAR + '<main class="game-picker">' +
     '<aside class="game-lock" id="game-lock" hidden><h2 id="game-lock-title"></h2><p id="game-lock-text"></p>' +
     '<div id="game-lock-progress" hidden><span id="game-lock-count"></span><div id="game-lock-fill"></div></div>' +
@@ -197,7 +194,7 @@ async function gameLoad(store, o) {
   check('picker: first visit with nothing remembered starts in "checking" (never "unlocked")', P.attrRightAway === 'checking');
   check('picker: the locked result is remembered for this account', JSON.parse(store['lw_game_gate:u1']).unlocked === false);
 
-  // remembered "locked" must be painted BEFORE the slow real check answers (the unlocked -> locked flash)
+  // Remembered "locked" must paint BEFORE the slow real check answers (avoids the unlocked -> locked flash).
   { const w = makeWindow(PICKER_HTML, store, { page: 'game.html', missions: slowMissions(false, 400) });
     w.eval(GATE);
     const right = w.document.documentElement.getAttribute('data-game-gate');
@@ -236,7 +233,6 @@ async function gameLoad(store, o) {
     check('picker: storage blocked -> still locks the cards, no throw',
       !threw && Array.from(w.document.querySelectorAll('.game-mode')).every((c) => c.classList.contains('game-mode--locked'))); }
 
-  /* ── Learn chapters ─────────────────────────────────────────── */
   const LEARN_HTML = '<body><div id="orientation-slot"></div><input id="path-search-input"><div id="path-list"></div></body>';
   const mk = (unlocked) => {
     const chapters = [1, 2, 3].map((n) => ({ id: 'c' + n, order: n, title: 'T' + n, blurb: 'b' }));

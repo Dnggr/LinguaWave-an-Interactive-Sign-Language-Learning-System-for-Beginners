@@ -1,13 +1,11 @@
 import { SENTENCES } from './construct-sentences.js';
-// Game Leaderboards: loaded on demand, so a problem in that module can never stop this game from loading.
+// Loaded on demand so a leaderboard-module failure can never stop the game from loading.
 const reportScore = (game, difficulty, result) => import('./game-scores.js').then((m) => m.submitScore(game, difficulty, result)).catch((error) => console.warn('[game-scores] unavailable:', error));
 
 const $ = (id) => document.getElementById(id);
 const root = $('cs');
 
 const ROUND_COUNT = 5;                       // sentences per run
-// How long the sign NAMES stay visible at the start of every sentence before they disappear and the learner has to
-// rely on memory. Change a number here to retune a level; the labels and icons feed the chip in the header.
 const DIFFICULTY = {
   easy:   { label: 'Easy',   seconds: 10, icon: 'lc_sprout' },
   medium: { label: 'Medium', seconds: 5,  icon: 'flame' },
@@ -20,18 +18,16 @@ const GO_FLASH_MS = 700;
 const DRAG_THRESHOLD = 6;                    // px before a press becomes a drag (below it, it is a tap)
 const NEXT_ROUND_MS = 1100;
 const SHOW_ALL = new URLSearchParams(location.search).has('all');   // testing: skip the learned-sign filter
-// Construct a Sentence is open to everyone: no lesson progress is needed to play, earn XP, levels or badges.
-// PREFER_LEARNED would put sentences made only of finished signs first in the pick. It is off, so the pick is fully random
-// (and the page does not need to read the learner's progress).
+// PREFER_LEARNED is off: the pick is fully random and needs no learner progress.
 const PREFER_LEARNED = false;
 
 let phase = 'idle';                          // idle | preview | playing | checking | done
 let rounds = [], roundIndex = 0, misses = 0, playMs = 0, roundStartedAt = 0;
 let tickId = null, timers = new Set(), selected = null, drag = null, justDragged = false, wasFull = false;
-let lastEligible = 0, lastLearnedOnly = true;   // how many sentences matched the learner's signs on the last Start
-let difficulty = DEFAULT_DIFFICULTY, runDifficulty = DEFAULT_DIFFICULTY;   // picked on the idle screen / locked in for the current run
+let lastEligible = 0, lastLearnedOnly = true;
+let difficulty = DEFAULT_DIFFICULTY, runDifficulty = DEFAULT_DIFFICULTY;
 let previewId = null, previewEndsAt = 0;
-// XP (js/xp.js): the page records when each sentence is solved; LWXP checks the run, pays XP and awards badges in one Firestore transaction.
+// XP: the page records solve times; LWXP checks the run and pays XP + badges in one Firestore transaction.
 let brokenLog = [], runStartedAt = 0, xpSessionP = Promise.resolve(null);
 
 const norm = (v) => String(v || '').trim().toLowerCase();
@@ -55,8 +51,6 @@ function shuffle(list) {
   for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
   return a;
 }
-
-/* ---------- difficulty ---------- */
 
 function loadDifficulty() {
   try {
@@ -83,15 +77,7 @@ function setDifficulty(key, save = true) {
   if (save) { try { localStorage.setItem(DIFFICULTY_KEY, key); } catch (_) { /* private mode: not persisted, still works */ } }
 }
 
-/* ---------- content ---------- */
-
-// ─────────────────────────────────────────────────────────────────────────────
-// LEARNED-SIGNS FILTER: TEMPORARILY DISABLED.
-// For now the game uses EVERY sentence in js/construct-sentences.js, whether or not the learner has finished the lessons.
-// TO RE-ENABLE (once every word is learnable): delete the `return null;` line in getLearned() below, and
-// uncomment the block under "ORIGINAL" (it waits for the XP service, then returns the set of learned signs).
-// Nothing else needs to change: buildRounds() and the "Practice with all signs" button already handle a learned set.
-// ─────────────────────────────────────────────────────────────────────────────
+// Learned-signs filter is disabled: to re-enable, delete `return null;` below and uncomment ORIGINAL.
 async function getLearned(useAll) {
   return null;   // <- delete this line to turn the learned-signs filter back on
 
@@ -104,7 +90,6 @@ async function getLearned(useAll) {
   */
 }
 
-// Signs the learner has finished, used only to order the pick (never throws: no set just means a random pick).
 async function getPreferred() {
   if (!PREFER_LEARNED || SHOW_ALL) return null;
   try {
@@ -117,8 +102,6 @@ async function getPreferred() {
   }
 }
 
-// LWXP is set by js/xp.js (a module). If it has not finished loading yet, wait for its ready event instead of failing.
-// (Only used by the learned-signs filter above, so it is idle while that filter is disabled.)
 function whenXpReady(ms = 5000) {
   if (typeof window.LWXP?.getLearnedSigns === 'function') return Promise.resolve();
   return new Promise((resolve) => {
@@ -128,8 +111,7 @@ function whenXpReady(ms = 5000) {
   });
 }
 
-// Every plain .mp4 demo on file for a sign, best first (YouTube embeds can't be dragged around, so they don't count).
-// A tile tries them in order, so one missing file no longer leaves a blank tile.
+// Plain .mp4 demos only (YouTube embeds cannot be dragged); a tile tries them in order.
 function mp4Candidates(signId) {
   const M = window.LWMissions, signs = M?.content?.SIGNS || [];
   const entry = signs.find((s) => norm(s.signId) === norm(signId) && s.videoUrl) || signs.find((s) => norm(s.signId) === norm(signId));
@@ -156,8 +138,6 @@ function buildRounds(learned, preferred = null) {
   const picked = shuffle(pool.slice(0, ROUND_COUNT)).map((s) => ({ text: s.text, words: s.words, videos: s.words.map(mp4Candidates) }));
   return { rounds: picked, eligible: eligible.length };
 }
-
-/* ---------- board ---------- */
 
 function makeTile(sign, urls) {
   const tile = document.createElement('div');
@@ -209,7 +189,6 @@ function showIdle() {
   $('cs-sentence').textContent = 'Ready?';
   $('cs-count').textContent = '';
   root.style.removeProperty('--cs-n'); root.style.removeProperty('--cs-cols');
-  // Three greyed-out slots keep the board the same height before and after Start, so nothing jumps.
   slotsEl().replaceChildren(...[0, 1, 2].map((n) => {
     const ghost = makeSlot(n); ghost.inert = true;
     ['tabindex', 'role', 'aria-label'].forEach((a) => ghost.removeAttribute(a));
@@ -240,8 +219,6 @@ function startRound() {
   beginPreview();
 }
 
-// PREVIEW: every sentence opens with a timed window (Easy 10s / Medium 5s / Hard 3s) where the sign names are visible.
-// When it runs out the names fade away and the clock starts. "I'm ready" ends the window early.
 function beginPreview() {
   const total = previewSeconds(runDifficulty) * 1000;
   previewEndsAt = performance.now() + total;
@@ -277,8 +254,6 @@ function endPreview() {
   later(() => $('cs-preview').classList.remove('is-go'), GO_FLASH_MS);
 }
 
-/* ---------- moving tiles ---------- */
-
 function swap(a, b) { const mark = document.createElement('span'); a.replaceWith(mark); b.replaceWith(a); mark.replaceWith(b); }
 function setSelected(tile) {
   selected?.classList.remove('is-selected');
@@ -292,7 +267,7 @@ function tapTile(tile) {
   const inSlot = tile.parentElement.classList.contains('cs-slot');
   if (selected && inSlot) { swap(selected, tile); setSelected(null); return afterChange(); }
   if (selected) return setSelected(tile);
-  if (inSlot) { poolEl().append(tile); playTile(tile); return afterChange(); }   // tap a placed sign to take it back
+  if (inSlot) { poolEl().append(tile); playTile(tile); return afterChange(); }
   setSelected(tile);
 }
 function tapSlot(slot) {
@@ -351,12 +326,10 @@ function onPointerUp(event) {
   } else if (target?.classList.contains('cs-pool') && ph.parentElement.classList.contains('cs-slot')) {
     ph.remove(); poolEl().append(tile);
   } else {
-    ph.replaceWith(tile);                                        // dropped nowhere useful: snap back
+    ph.replaceWith(tile);
   }
   playTile(tile); afterChange();
 }
-
-/* ---------- checking ---------- */
 
 function clearMarks() { slotsEl().querySelectorAll('.cs-slot').forEach((s) => s.classList.remove('is-wrong', 'is-right')); }
 
@@ -383,18 +356,15 @@ function check() {
 }
 
 function roundComplete() {
-  brokenLog.push({ i: roundIndex, t: Date.now() - runStartedAt });   // XP: when this sentence was solved
+  brokenLog.push({ i: roundIndex, t: Date.now() - runStartedAt });
   playMs += performance.now() - roundStartedAt;
-  setPhase('checking');                   // names come back so they can see the finished sentence
+  setPhase('checking');
   slotsEl().querySelectorAll('.cs-slot').forEach((s) => s.classList.add('is-right'));
   setStatus('Correct!');
   later(() => { if (roundIndex + 1 >= rounds.length) finish(); else { roundIndex++; startRound(); } }, NEXT_ROUND_MS);
 }
 
-/* ---------- XP ---------- */
-
-// Called when a run starts. The session clock is stamped inside LWXP.startGame before it awaits anything, so take the page's
-// own clock right before the call: the solve times in brokenLog are measured from runStartedAt.
+// LWXP.startGame stamps its clock before any await, so take runStartedAt right before the call.
 function startXpSession() {
   const words = rounds.map((round) => round.words.slice());
   const signs = [...new Set(words.flat())];
@@ -406,8 +376,6 @@ function startXpSession() {
   mine.then((session) => { if (xpSessionP === mine) showXpChip(session); });
 }
 
-// Header chip: "XP on" when this run's sentences are learned enough to count, otherwise "No XP" with the reason as a tooltip.
-// Pass undefined to hide it.
 function showXpChip(session) {
   const chip = $('cs-xp-chip');
   if (session === undefined) { chip.hidden = true; return; }
@@ -448,8 +416,6 @@ async function reportXp() {
   } finally { again.disabled = false; }
 }
 
-/* ---------- run lifecycle ---------- */
-
 function tick() {
   $('cs-time').textContent = formatTime(playMs + (phase === 'playing' ? performance.now() - roundStartedAt : 0));
 }
@@ -457,7 +423,7 @@ function tick() {
 async function start(useAll = false) {
   if (!(phase === 'idle' || phase === 'done') || $('cs-start').disabled) return;
   $('cs-start').disabled = true; $('cs-all').disabled = true;
-  setStatus('Preparing sentences…');   // when the learned-signs filter is re-enabled, use: useAll ? 'Preparing sentences…' : 'Preparing your learned signs…'
+  setStatus('Preparing sentences…');
   let built;
   try {
     const learned = await getLearned(useAll);
@@ -470,7 +436,6 @@ async function start(useAll = false) {
   }
   runDifficulty = difficulty;
   rounds = built.rounds; lastEligible = built.eligible; lastLearnedOnly = !(useAll || SHOW_ALL);
-  // Fewer than a full run of sentences match what the learner knows: offer every sentence instead of a dead end.
   $('cs-all').hidden = useAll || SHOW_ALL || built.eligible >= ROUND_COUNT;
   $('cs-all').disabled = false;
   if (!rounds.length) {
@@ -495,7 +460,7 @@ function finish() {
   $('cs-all').hidden = !lastLearnedOnly || lastEligible >= ROUND_COUNT;
   setStatus('Run complete.');
   void reportXp();
-  // Leaderboard: a finished run only (finish() is not reached by Quit/abandon). Time + difficulty are the ranking keys.
+  // Leaderboard: finished runs only (finish() is not reached on Quit). Time + difficulty are the ranking keys.
   void reportScore('construct', runDifficulty, { timeMs: playMs, misses });
 }
 
@@ -511,8 +476,6 @@ function toIdle(message) {
   setStatus(message);
 }
 const quit = () => toIdle('Run abandoned. Pick a difficulty and press Start when you are ready.');
-
-/* ---------- wiring ---------- */
 
 root.addEventListener('pointerdown', onPointerDown);
 root.addEventListener('click', (event) => {

@@ -1,25 +1,5 @@
-/*
-  sw.js — service worker (must stay at the SITE ROOT: /sw.js)
-  ─────────────────────────────────────────────────────────────────
-  Two jobs, both only for the big, version-pinned camera files:
-
-  1. CACHE-FIRST for the MediaPipe .task model, MediaPipe WASM + library and
-     TensorFlow.js — after the first download they load from the device
-     (also offline).
-
-  2. DOWNLOADS THE MODEL ON BEHALF OF THE PAGE. A page's own fetch() dies the
-     moment the learner clicks "Next lesson" or refreshes, which used to restart
-     the 13 MB download from 0%. This worker lives on across page loads, so the
-     download keeps going and the next page just re-attaches to its progress.
-
-  It deliberately does NOT touch HTML, your JS/CSS, Firebase/Firestore, the
-  lesson videos or your own asl_*_model files — those behave exactly as before
-  (so deployments still show up and a retrained model can never be
-  half-old/half-new).
-
-  KEEP IN SYNC: CACHE must match CACHE_NAME in js/mediapipe-assets.js.
-  Changing the model / MP_VERSION? Bump both to lw-ml-v2.
-*/
+// Must stay at the site root (/sw.js). Caches only version-pinned MediaPipe/TF.js files; never HTML, app JS/CSS, Firebase, videos, or asl_*_model.
+// CACHE must match CACHE_NAME in js/mediapipe-assets.js; bump both when the model / MP_VERSION changes.
 const CACHE = 'lw-ml-v1';
 const MODEL_APPROX_BYTES = 13_700_000;      // progress fallback when Content-Length is unknown
 
@@ -34,14 +14,11 @@ self.addEventListener('install', () => self.skipWaiting());
 
 self.addEventListener('activate', (event) => {
   event.waitUntil((async () => {
-    // Drop caches from older versions of this worker.
     const names = await caches.keys();
     await Promise.all(names.filter((n) => n.startsWith('lw-ml-') && n !== CACHE).map((n) => caches.delete(n)));
     await self.clients.claim();
   })());
 });
-
-// ── Cache-first for the heavy files ───────────────────────────────
 
 self.addEventListener('fetch', (event) => {
   const req = event.request;
@@ -55,8 +32,7 @@ async function cacheFirst(req) {
   const hit = await cache.match(req.url);
   if (hit) return hit;
 
-  // The worker is already downloading this exact file (e.g. the WASM pre-fill):
-  // wait for it instead of downloading a second copy.
+  // Already downloading this exact file: wait for it instead of downloading a second copy.
   const running = inflight.get(req.url);
   if (running) {
     await running.promise;
@@ -66,8 +42,7 @@ async function cacheFirst(req) {
 
   let res;
   try {
-    // Re-request in CORS mode so the response is cacheable (a plain <script>
-    // request to a CDN would otherwise be an un-cacheable "opaque" response).
+    // Re-request in CORS mode so the response is cacheable (otherwise opaque).
     res = await fetch(req.url, { mode: 'cors', credentials: 'omit' });
   } catch (_) {
     res = await fetch(req);                         // fall back to the original request
@@ -78,8 +53,6 @@ async function cacheFirst(req) {
   return res;
 }
 
-// ── Downloads that outlive the page ───────────────────────────────
-
 const inflight = new Map();     // url -> { loaded, total, promise }
 
 async function broadcast(msg) {
@@ -87,7 +60,7 @@ async function broadcast(msg) {
   for (const c of all) c.postMessage(msg);
 }
 
-/** Starts (or joins) the download of one URL into the cache. Never rejects: resolves { ok, message }. */
+// Never rejects: resolves { ok, message }.
 function download(url) {
   const existing = inflight.get(url);
   if (existing) return existing;
@@ -103,8 +76,7 @@ function download(url) {
       const res = await fetch(url, { mode: 'cors', credentials: 'omit' });
       if (!res.ok || !res.body) throw new Error('Download failed (HTTP ' + res.status + ')');
 
-      // With gzip/brotli Content-Length is the COMPRESSED size while we count
-      // decoded bytes — only trust it when there is no content-encoding.
+      // With gzip/brotli Content-Length is the COMPRESSED size; only trust it with no content-encoding.
       const declared = res.headers.get('content-encoding') ? 0 : (Number(res.headers.get('content-length')) || 0);
       st.total = declared || (/\.task(\?|$)/.test(url) ? MODEL_APPROX_BYTES : 0);
 
@@ -139,7 +111,6 @@ function download(url) {
   return st;
 }
 
-/** Tries each URL in order until one is in the cache. */
 async function downloadChain(urls) {
   let lastMsg = 'Download failed';
   for (const u of urls) {
@@ -161,7 +132,6 @@ self.addEventListener('message', (event) => {
     return;
   }
 
-  // kind === 'model': ordered fallback list, with progress for the page.
   reply({ type: 'lw-ml', event: 'ack', key: d.key });
   for (const u of d.urls) {                       // joining a download that is already running?
     const st = inflight.get(u);

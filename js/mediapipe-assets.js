@@ -1,37 +1,10 @@
-/*
-  js/mediapipe-assets.js — where the hand-tracking files come from, and how
-  they get cached.
-  ─────────────────────────────────────────────────────────────────
-  WHY     : the MediaPipe holistic model (~14 MB) and its WASM are ~89% of
-            what the camera page downloads. This module
-              1. prefers a copy hosted on linguawave.online
-                 (assets/mediapipe/…) and falls back to Google/jsDelivr
-                 if that copy isn't there;
-              2. asks the service worker (/sw.js) to download the model, so
-                 the download SURVIVES the learner clicking "Next lesson" or
-                 refreshing — the new page just re-attaches to its progress;
-              3. stores everything in Cache Storage, so later visits (even
-                 offline) are instant.
-
-  FALLBACKS: if there is no service worker (plain http:// on a LAN address,
-            some private-browsing modes) the page downloads the model itself
-            — it works, but the download restarts if the page is closed.
-            NOTE: service workers, Cache Storage AND the webcam all require
-            https:// or http://localhost.
-
-  USED BY : js/tracking/mediapipe.js (initMediaPipe),
-            js/model-prefetch.js (warm the cache from lesson/learn pages).
-
-  KEEP IN SYNC: CACHE_NAME must match CACHE in /sw.js.
-*/
+// Prefers self-hosted assets/mediapipe/, falls back to CDN; the model downloads via /sw.js so it survives navigation.
+// CACHE_NAME must match CACHE in /sw.js. Service workers, Cache Storage and the webcam need https:// or localhost.
 
 export const CACHE_NAME = 'lw-ml-v1';
 const MP_VERSION = '0.10.21';          // same version js/tracking/mediapipe.js imports
 
-// Set to true ONLY after you copied the wasm files to assets/mediapipe/wasm/
-// AND confirmed your server compresses .wasm: jsDelivr serves the WASM
-// compressed (~2.6 MB); an uncompressed self-hosted copy is ~9.5 MB, which
-// is WORSE on slow internet.
+// Enable ONLY if assets/mediapipe/wasm/ exists AND the server compresses .wasm (uncompressed ~9.5 MB vs ~2.6 MB on jsDelivr).
 export const SELF_HOST_WASM = false;
 
 const CDN_WASM_BASE = `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${MP_VERSION}/wasm`;
@@ -39,13 +12,10 @@ const CDN_MODEL = 'https://storage.googleapis.com/mediapipe-models/holistic_land
 const LOCAL_MODEL = new URL('../assets/mediapipe/holistic_landmarker.task', import.meta.url).href;
 const LOCAL_WASM_BASE = new URL('../assets/mediapipe/wasm', import.meta.url).href;
 
-// Only used for the progress bar if the server doesn't send Content-Length.
 const MODEL_APPROX_BYTES = 13_700_000;
 const WASM_FILES = ['vision_wasm_internal.js', 'vision_wasm_internal.wasm'];
 const SW_ACK_TIMEOUT_MS = 4000;        // no reply from the worker → download in the page instead
 const SW_STALL_TIMEOUT_MS = 25000;     // worker went quiet mid-download → download in the page instead
-
-// ── Service worker ────────────────────────────────────────────────
 
 function swSupported() {
   try {
@@ -75,7 +45,6 @@ async function activeWorker() {
   return reg.active;
 }
 
-/** Ask the worker to download `urls` (tried in order) and report progress. Resolves with the URL that worked. */
 function modelViaServiceWorker(urls, { onProgress, signal } = {}) {
   return new Promise((resolve, reject) => {
     const key = urls.join('|');
@@ -124,13 +93,10 @@ function modelViaServiceWorker(urls, { onProgress, signal } = {}) {
   });
 }
 
-/** Fire-and-forget: have the worker pre-fill the cache with these files. */
 async function filesViaServiceWorker(urls) {
   const worker = await activeWorker();
   worker.postMessage({ type: 'lw-ml-warm', kind: 'files', urls });
 }
-
-// ── Cache helpers ─────────────────────────────────────────────────
 
 async function openCache() {
   try { return ('caches' in self) ? await caches.open(CACHE_NAME) : null; } catch (_) { return null; }
@@ -144,14 +110,12 @@ async function exists(url) {
 }
 
 function contentLength(res) {
-  // With gzip/brotli the header is the COMPRESSED size, but we count
-  // decoded bytes — so only trust it when there is no content-encoding.
+  // With gzip/brotli the header is the COMPRESSED size; only trust it with no content-encoding.
   if (res.headers.get('content-encoding')) return 0;
   return Number(res.headers.get('content-length')) || 0;
 }
 
 let resolved = null;
-/** Decides which URLs to use. A local copy wins when it exists. */
 export async function resolveAssets() {
   if (resolved) return resolved;
   const localModel = await exists(LOCAL_MODEL);
@@ -175,15 +139,12 @@ async function readCachedModel(cache) {
   return null;
 }
 
-/** True when the model is already in the browser cache (no network needed). */
 export async function isModelCached() {
   const cache = await openCache();
   if (!cache) return false;
   for (const u of [LOCAL_MODEL, CDN_MODEL]) if (await cache.match(u)) return true;
   return false;
 }
-
-// ── Model download inside the page (fallback path) ────────────────
 
 async function downloadInPage(url, cache, onProgress, signal, lowPriority) {
   const res = await fetch(url, { mode: 'cors', credentials: 'omit', signal, ...(lowPriority ? { priority: 'low' } : {}) });
@@ -216,11 +177,6 @@ async function downloadInPage(url, cache, onProgress, signal, lowPriority) {
   return bytes;
 }
 
-/**
- * Returns the model as a Uint8Array. Order: browser cache (instant) →
- * service worker download (survives navigation) → download in this page.
- * onProgress(loaded, total) reports bytes.
- */
 export async function getModelBytes({ onProgress, signal, lowPriority = false } = {}) {
   const cache = await openCache();
   const cached = await readCachedModel(cache);
@@ -236,7 +192,6 @@ export async function getModelBytes({ onProgress, signal, lowPriority = false } 
     } catch (e) {
       if (e && e.name === 'AbortError') throw e;
       if (!e || !e.noServiceWorker) throw e;       // the worker tried every URL and they all failed
-      // otherwise: no usable worker → fall through to a download in this page
     }
   }
 
@@ -247,8 +202,6 @@ export async function getModelBytes({ onProgress, signal, lowPriority = false } 
   }
   throw lastErr || new Error('Model download failed');
 }
-
-// ── WASM warm-up (the library fetches these itself; we only pre-fill) ──
 
 export async function ensureWasmCached({ lowPriority = false } = {}) {
   const { wasmBase } = await resolveAssets();
@@ -266,13 +219,7 @@ export async function ensureWasmCached({ lowPriority = false } = {}) {
   }));
 }
 
-// ── Public entry points ───────────────────────────────────────────
-
-/**
- * Everything initMediaPipe() needs: where the WASM is, and the model bytes.
- * The WASM download starts IMMEDIATELY and runs in parallel with the model
- * (it used to wait until the model finished, which looked like a hang at 100%).
- */
+// The WASM download starts immediately, in parallel with the model.
 export async function prepareAssets({ onProgress, signal } = {}) {
   ensureServiceWorker();
   const assets = await resolveAssets();
@@ -282,7 +229,6 @@ export async function prepareAssets({ onProgress, signal } = {}) {
   return { wasmBase: assets.wasmBase, modelBytes };
 }
 
-/** Quietly fills the cache ahead of time (used by js/model-prefetch.js). */
 export async function warmAssets() {
   ensureServiceWorker();
   if (swSupported() && ('caches' in self)) {
@@ -295,7 +241,6 @@ export async function warmAssets() {
     try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (_) { /* optional */ }
     return;
   }
-  // No service worker: pre-fill from this page (stops if the page is closed).
   if (!(await isModelCached())) await getModelBytes({ lowPriority: true });
   await ensureWasmCached({ lowPriority: true });
 }

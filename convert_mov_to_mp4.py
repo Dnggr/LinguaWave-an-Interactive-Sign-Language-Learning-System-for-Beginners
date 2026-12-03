@@ -1,19 +1,7 @@
 #!/usr/bin/env python3
 """
-Convert every .MOV under a folder (recursively) to browser-friendly .mp4
-(H.264 + AAC), then delete the original .MOV.
-
-Drop new sign category folders with .MOV files anywhere under the root and
-just run the script again. It finds them automatically.
-
-Usage (run from project root):
-    python convert_mov_to_mp4.py                  # convert + delete .MOV files
-    python convert_mov_to_mp4.py --dry-run        # preview only, changes nothing
-    python convert_mov_to_mp4.py --keep-originals # convert but keep the .MOV files
-    python convert_mov_to_mp4.py --overwrite      # re-convert even if .mp4 exists
-    python convert_mov_to_mp4.py --root assets/videos/basic
-
-Requires ffmpeg on PATH.
+Convert every .MOV under --root (recursively) to H.264/AAC .mp4, then delete the original.
+Flags: --dry-run, --keep-originals, --overwrite, --root DIR. Requires ffmpeg on PATH.
 """
 
 import argparse
@@ -123,7 +111,3 @@ def main() -> int:
 
 if __name__ == "__main__":
     sys.exit(main())
-
-# how to use, just paste it to the terminal/git bash/ etc..
-#  python convert_mov_to_mp4.py --dry-run   # preview first
-#    python convert_mov_to_mp4.py             # convert + delete .MOV

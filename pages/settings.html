@@ -15,59 +15,6 @@
       root.style.background = resolved === 'light' ? '#F8FAFC' : '#0F172A';
     })();
   </script>
-  <!--
-    pages/settings.html — Profile & Preferences
-    ─────────────────────────────────────────────────────────────────
-    MOVED (V1-removal pass) from pages/settings.html so is a
-    complete, standalone app shell. Content/logic UNCHANGED — still
-    js/settings-page.js (V1 controller, reused as-is per the plan's
-    "reuse existing V1 feedback & settings" decision). Only the
-    surrounding chrome changed: sidebar (no more Quiz item, no more
-    the old dashed "LinguaWave (WIP)" escape-hatch link — this PAGE
-    now lives inside LinguaWave/ so that link no longer makes
-    sense), and the hidden ?dev=1 Missions dev block's two links are now
-    same-folder (missions-preview.html) instead of
-    reaching out of pages/ into ../pages/.
-
-    DATA     : same as before — #settings-user-name/-email/-initial via
-               js/main.js's data-user-* attributes; theme via the
-               existing .theme-switch/theme-segmented pattern
-               (js/theme.js); Reduced Motion via localStorage
-               (js/settings-page.js). Notifications and Sound Effects
-               switches were removed: nothing in the app read them; the
-               hidden dev block still reads/writes the SAME
-               'lw-missions-enabled' key as js/missions.js.
-
-    RECONCILED (this pass): a teammate session built an in-page Edit
-               Profile modal (rename/email/password/delete) on this
-               page at the same time this session built the dedicated
-               pages/edit-profile.html. Kept the dedicated page —
-               "Edit Profile" above just navigates to it — so that
-               modal never landed here; the reauth-gated
-               email-change/delete-account operations and the friendly
-               error mapping it introduced moved to js/edit-profile.js
-               instead, calling the same window.LWAuth methods
-               (js/auth.js's PROFILE MANAGEMENT block) the modal would
-               have called.
-
-    XP REMOVAL (this pass): pages/edit-profile.html used to also carry
-               an account-wide Level/XP summary (js/xp.js) — removed;
-               this page's own Level badge below and its js/xp.js
-               <script> tag are removed the same way.
-
-    KEPT (from that session): "Replay all guides" now opens
-               #guard-confirm-modal first — a generic "Do you want
-               to …?" modal whose Confirm button is disabled behind a
-               5-second countdown. Wired by js/settings-page.js's
-               initConfirmGuardModal(), exposed as
-               window.LWConfirmGuard(message). edit-profile.html has
-               its own copy of this same modal for its own actions,
-               since the two pages don't share one DOM.
-
-    CONNECTS : ← app sidebar (every page)
-               → pages/edit-profile.html ("Edit Profile" button)
-    ─────────────────────────────────────────────────────────────────
-  -->
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Settings | LinguaWave</title>
@@ -77,10 +24,7 @@
   <link rel="stylesheet" href="../css/app.css" />
 
   <script type="module" src="../js/auth.js"></script>
-  <!-- Shared icon system. Plain <script> (not a module) and NOT deferred:
-       window.LWIcons must exist before any page script, inline script or
-       module body runs, and before DOMContentLoaded hydrates any
-       data-lw-icon="" markup below. See js/icons.js. -->
+  <!-- Plain, non-deferred: window.LWIcons must exist before any other script and before DOMContentLoaded hydrates data-lw-icon markup. -->
   <script src="../js/icons.js"></script>
   <script src="../js/theme.js" defer></script>
   <script>
@@ -89,12 +33,7 @@
   });
   </script>
   <style>
-    /* Page-scoped: profile card + preference-row + guard-confirm-modal
-       layout only. Everything else reuses css/style.css as-is. */
     .profile-card { display: flex; align-items: center; gap: var(--space-6); flex-wrap: wrap; }
-    /* Display-only picture slot. js/settings-page.js (initProfileAvatar) fills it with
-       the learner's chosen picture; with none chosen it shows their initial on the tint
-       (css/style.css .lw-avatar--initial). Changing it happens on Edit Profile. */
     .profile-card__avatar { width: 72px; height: 72px; flex-shrink: 0; }
     .profile-card__avatar .lw-avatar { width: 100%; height: auto; aspect-ratio: 1; border-width: 1px; }
     .profile-card__avatar .lw-avatar--initial { font-family: var(--font-display); font-size: var(--fs-2xl); }
@@ -107,46 +46,33 @@
     .pref-row:last-child { border-bottom: none; }
     .pref-row__label { font-size: var(--fs-sm); font-weight: 600; color: var(--clr-text); }
 
-    /* Guard confirm modal (RECONCILED — pulled in from teammate's
-       pass). Reuses existing tokens throughout (per css/app.css's own
-       "extend the shared components first" convention) — only the
-       overlay/panel shell has no existing equivalent. */
     .modal-overlay {
       position: fixed; inset: 0;
-      /* Deliberately NOT --backdrop — that token is a light, blurred
-         frosted-glass tint for the sticky .navbar (§5), not a scrim
-         for dimming page content behind a modal. This dark overlay
-         works the same regardless of which theme is active. */
+      /* Deliberately not --backdrop (that is the navbar's light frosted tint); this is a theme-independent scrim. */
       background: rgba(15, 23, 42, 0.55);
       display: flex; align-items: center; justify-content: center;
       padding: var(--space-4);
-      z-index: 1000; /* same top-layer treatment as .skip-link (§16) */
+      z-index: 1000;
     }
     .modal-overlay[hidden] { display: none; }
     .modal {
       background: var(--clr-surface);
       border: 1px solid var(--clr-border);
-      border-radius: var(--radius-xl); /* matches .card (§7) */
+      border-radius: var(--radius-xl);
       box-shadow: var(--shadow-card);
       max-width: 480px; width: 100%; max-height: 90vh; overflow-y: auto;
       padding: var(--space-6);
     }
     .modal:focus { outline: none; }
     .modal__head { display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--space-4); }
-    /* This page only ever opens one modal (the guard), so it only
-       needs message spacing and an actions row — no .modal__section /
-       .modal__status etc.; those stayed with the forms that use them,
-       in pages/edit-profile.html's own page-scoped styles. */
     .modal--guard { max-width: 400px; }
     .modal--guard p { font-size: var(--fs-sm); color: var(--clr-text); margin: 0 0 var(--space-5); overflow-wrap: anywhere; }
     .modal__actions { display: flex; justify-content: flex-end; gap: var(--space-3); }
-    /* Keeps the Confirm button's width stable as its label counts down
-       from "Confirm (5)" to "Confirm" so it doesn't jump around. */
     .modal__actions .btn--danger { min-width: 8.5em; }
   </style>
   <!-- Role guard: admin -> admin pages only, learners -> out of admin pages. Keep synchronous, in <head>. -->
   <script src="../js/role-guard.js"></script>
-  <!-- Mobile/tablet layer — must stay after every other stylesheet. See css/responsive.css. -->
+  <!-- Mobile/tablet layer — must stay after every other stylesheet. -->
   <link rel="stylesheet" href="../css/responsive.css" />
   <script src="../js/mobile-nav.js" defer></script>
   <script src="../js/game-gate.js" defer></script>
@@ -210,7 +136,6 @@
           <h1>Settings</h1>
           <p class="text-muted mt-2">Your profile and app preferences.</p>
 
-          <!-- ── PROFILE CARD ────────────────────────────────────── -->
           <div class="card mt-8 profile-card">
             <div class="profile-card__avatar" aria-hidden="true" id="settings-avatar-initial"><span class="lw-avatar lw-avatar--initial" data-user-initial></span></div>
             <div class="profile-card__info">
@@ -220,14 +145,7 @@
             <button class="btn btn--secondary" id="btn-edit-profile">Edit Profile</button>
           </div>
 
-          <!-- ── GUARD CONFIRM MODAL (RECONCILED — from teammate's
-               pass) ─────────────────────────────────────────────────
-               Generic "Do you want to …?" modal. On this page it only
-               guards "Replay all guides" below. Its message is set at
-               open time by window.LWConfirmGuard(message) in
-               js/settings-page.js; the Confirm button starts disabled
-               and counts down from "Confirm (5)" to "Confirm" before
-               it can be clicked. -->
+          <!-- Message set by window.LWConfirmGuard(message) in js/settings-page.js; Confirm counts down from 5 before it can be clicked. -->
           <div class="modal-overlay" id="guard-confirm-modal" hidden>
             <div class="modal modal--guard" role="alertdialog" aria-modal="true" aria-labelledby="guard-confirm-title" tabindex="-1">
               <div class="modal__head">
@@ -241,7 +159,6 @@
             </div>
           </div>
 
-          <!-- ── PREFERENCES ──────────────────────────────────────── -->
           <div class="card mt-6" id="settings-preferences" tabindex="-1">
             <h2 class="mb-2">Preferences</h2>
 
@@ -272,26 +189,13 @@
               </label>
             </div>
 
-            <!-- Guided tour. One button, no switch: it clears which
-                 guides this account has seen or skipped (and any "Skip
-                 all") and opens the dashboard so the tour plays again from
-                 the start. Wired by js/settings-page.js; the state lives
-                 in js/tour.js. Now goes through #guard-confirm-modal
-                 first (RECONCILED — from teammate's pass). -->
             <div class="pref-row">
               <span class="pref-row__label">Guided tour</span>
               <button type="button" class="btn btn--secondary btn--sm" id="btn-replay-guides">Replay all guides</button>
             </div>
           </div>
 
-          <!-- ── DEVELOPER (Missions pilot) ───────────────────────────
-               Hidden by default, only shown with ?dev=1 in the URL.
-               Wired by js/settings-page.js's initMissionsDevBlock().
-               Reads/writes the SAME 'lw-missions-enabled' localStorage
-               key as js/missions.js and
-               missions-preview.html — now
-               same-folder links since this page moved into
-               pages/ too. -->
+          <!-- Shown only with ?dev=1 (initMissionsDevBlock()). Shares the 'lw-missions-enabled' localStorage key with js/missions.js. -->
           <div class="card mt-6" id="settings-missions-dev" hidden>
             <h2 class="mb-2">Developer</h2>
             <p class="text-muted" style="font-size: var(--fs-sm);">
@@ -317,15 +221,11 @@
         </div>
       </section>
 
-    </div><!-- /.app-main -->
-  </div><!-- /.app-shell -->
+    </div>
+  </div>
 
   <script src="../js/main.js"></script>
-  <!-- defer (RECONCILED — from teammate's pass): missions.js is
-       enormous, and js/tour.js / js/settings-page.js below only touch
-       window.LWMissions inside their own DOMContentLoaded handlers —
-       deferred scripts are guaranteed to finish before that fires, so
-       this is a safe load-order win, not just moved for no reason. -->
+  <!-- defer is safe: tour.js/settings-page.js only touch window.LWMissions inside DOMContentLoaded handlers. -->
   <script defer src="../js/missions.js"></script>
   <script src="../js/tour.js"></script>
   <script src="../js/avatars.js"></script>

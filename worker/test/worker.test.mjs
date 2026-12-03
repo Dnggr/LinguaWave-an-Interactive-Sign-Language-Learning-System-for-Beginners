@@ -9,7 +9,6 @@ import {
 
 const b64u = (b) => Buffer.from(b).toString("base64url");
 
-/* ── SigV4: AWS's own published presigned-URL example ──────────── */
 test("presignUrl matches the AWS documentation test vector", async () => {
   const url = await presignUrl({
     method: "GET", host: "examplebucket.s3.amazonaws.com", path: "/test.txt", region: "us-east-1",
@@ -19,7 +18,6 @@ test("presignUrl matches the AWS documentation test vector", async () => {
   assert.ok(url.endsWith("X-Amz-Signature=aeeed9bbccd4d02ee5c0109b86d86835f995330da4c265957d157751f604d404"), url);
 });
 
-/* ── Firebase token verification with a locally generated key ───── */
 const PROJECT = "linguawave-63911";
 const ADMIN = "linguawave.project@gmail.com";
 const kp = await crypto.subtle.generateKey(
@@ -56,7 +54,6 @@ test("rejects expired, wrong aud/iss, bad signature, unknown kid", async () => {
   await assert.rejects(verify("not.a.jwt"), { status: 401 });
 });
 
-/* ── routes, with a fake R2 bucket ─────────────────────────────── */
 const MP4 = Uint8Array.from([0, 0, 0, 24, 0x66, 0x74, 0x79, 0x70, 0x69, 0x73, 0x6f, 0x6d, 0, 0, 0, 0]); // ....ftypisom
 const WEBM = Uint8Array.from([0x1a, 0x45, 0xdf, 0xa3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
 function fakeBucket(objects = {}) {
@@ -111,7 +108,7 @@ test("finalize: real MP4 passes; WebM refused; fake, oversize and wrong-extensio
     "videos/admin/swap/1790000000000.mp4": { bytes: WEBM },
   });
   assert.equal((await call("/v1/finalize", { key: `${k}.mp4` }, { bucket })).res.status, 200);
-  // WebM is intentionally not accepted yet (learner players hard-code video/mp4).
+  // WebM is intentionally not accepted (learner players hard-code video/mp4).
   assert.equal((await call("/v1/finalize", { key: `${k}1.webm` }, { bucket })).res.status, 400);
   for (const [key, status] of [["videos/admin/fake/1790000000000.mp4", 415], ["videos/admin/big/1790000000000.mp4", 413], ["videos/admin/swap/1790000000000.mp4", 415]]) {
     assert.equal((await call("/v1/finalize", { key }, { bucket })).res.status, status, key);
@@ -140,7 +137,6 @@ test("sniffVideo", () => {
   assert.equal(sniffVideo(Uint8Array.from([1, 2, 3])), "");
 });
 
-/* ── public media: GET /media/<key> ────────────────────────────── */
 const MKEY = "videos/admin/nono/1790923020324.mp4";
 const BYTES = Uint8Array.from({ length: 100 }, (_, i) => i);
 function mediaBucket() {
@@ -207,8 +203,7 @@ test("media: GET on the POST routes still refused", async () => {
   assert.equal(res.status, 405);
 });
 
-/* ── POST /v1/delete-user (privileged Firebase Auth deletion) ───── */
-// The Firebase Admin API is faked through deps.deleteAuthUser: no Google credential, no network.
+// Firebase Admin API is faked through deps.deleteAuthUser: no Google credential, no network.
 function fakeAuthDeleter(behaviour = async () => ({})) {
   const calls = [];
   const fn = async (envArg, uid, now) => { calls.push({ uid, now, hasEnv: !!envArg }); return behaviour(uid); };
@@ -321,7 +316,6 @@ test("delete-user: only POST is accepted", async () => {
   assert.equal(del.calls.length, 0);
 });
 
-/* ── firebase-auth-admin.js against a faked Google ─────────────── */
 const saKeys = await crypto.subtle.generateKey(
   { name: "RSASSA-PKCS1-v1_5", modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: "SHA-256" }, true, ["sign", "verify"]);
 const pkcs8 = Buffer.from(await crypto.subtle.exportKey("pkcs8", saKeys.privateKey)).toString("base64");
@@ -329,7 +323,6 @@ const PEM = `-----BEGIN PRIVATE KEY-----\n${pkcs8.match(/.{1,64}/g).join("\n")}\
 const SA_EMAIL = "svc@linguawave-63911.iam.gserviceaccount.com";
 const saEnv = (over = {}) => ({ FIREBASE_PROJECT_ID: PROJECT, FIREBASE_SERVICE_ACCOUNT_EMAIL: SA_EMAIL, FIREBASE_SERVICE_ACCOUNT_PRIVATE_KEY: PEM, ...over });
 
-/** Fake Google: records requests, checks the JWT signature, answers token + accounts:delete. */
 function fakeGoogle({ deleteStatus = 200, deleteBody = { kind: "identitytoolkit#DeleteAccountResponse" }, tokenStatus = 200 } = {}) {
   const log = { token: [], del: [] };
   const fetchFn = async (url, init) => {

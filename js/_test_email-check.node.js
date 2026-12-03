@@ -1,21 +1,5 @@
 'use strict';
-/**
- * Regression test for the signup email pre-check (functions/email-check.js).
- * Run:  node js/_test_email-check.node.js
- *
- * No network, no Firebase, no Reacher server: fetch and dns are injected.
- *
- * What it pins down (see the REJECT RULES block at the top of email-check.js):
- *   - Reacher's CLEAR negatives are rejected (bad syntax, no MX, disposable,
- *     disabled / undeliverable mailbox, is_reachable "invalid").
- *   - Everything merely UNCERTAIN is accepted (risky, unknown, catch-all,
- *     role account, missing/errored sub-objects). Rejecting those would
- *     lock real learners out.
- *   - Reacher being down / slow / returning junk falls back to DNS, and DNS
- *     being inconclusive fails OPEN.
- *   - The Reacher secret is sent as x-reacher-secret and appears in NO result.
- *   - "test@gmail.co" is decided by the pipeline, not by a hard-coded rule.
- */
+// Pins functions/email-check.js REJECT RULES: clear negatives rejected, uncertain accepted, Reacher failure falls back to DNS, inconclusive DNS fails OPEN.
 
 const assert = require('assert');
 const {
@@ -29,7 +13,6 @@ async function test(name, fn) {
   catch (err) { failures++; console.error('  FAIL ' + name + '\n       ' + (err && err.message)); }
 }
 
-// A Reacher-shaped body with sane defaults; override per case.
 function reacher(over) {
   const base = {
     input: 'someone@example.com',
@@ -42,7 +25,6 @@ function reacher(over) {
   return Object.assign(base, over || {});
 }
 
-// dns.promises look-alike. `table` maps type -> domain -> array | error code.
 function fakeDns(table) {
   const answer = (type) => async (domain) => {
     const v = table[type] && table[type][domain];

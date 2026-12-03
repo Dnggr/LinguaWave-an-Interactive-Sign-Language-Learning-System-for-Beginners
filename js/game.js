@@ -1,25 +1,6 @@
-/*
-  js/game.js — Wall Breaker (standalone game tab)
-  Reuses: cameraUtils, mediapipe, classifier, dictionary, renderer.
-  Progress: pages/game.html loads engine/progress.js + missions.js so the wall is built from signs
-  the learner has finished (see getLearnedSignIds).
-  Only engine change: classifier.js gained logNearMiss() (was undefined -> threw every
-  frame, which is what broke detection) and getSignGroup() (twin signs like BRING/CARRY).
-
-  Rules (FREE ORDER — there is no fixed "next" brick):
-   - Every brick on the wall is live at once. Sign any of them, in any order.
-   - STATIC bricks (blue): hold the sign steady ~0.5s            -> blue "hold" timer.
-   - MOTION bricks (orange): press "Record motion sign" (or Space). 3-2-1-GO, then a
-     2.5s recording window                                       -> orange "record" timer.
-     The motion you perform is matched against every motion brick still on the wall.
-   - A confident sign that is NOT on the wall, or a failed motion attempt, is a miss.
-   - Clear the wall -> reward (stars + gems + best runs, cached per learner and synced to userGame).
-  Sign pool: asl_static_model/labels.json + asl_motion_model/labels.json are the ONLY authority on which
-   signs can appear (see playableFilter). dictionary.js `disabled` flags are never read, and NONE is never playable.
-  Lifecycle: stopCamera + cancelAnimationFrame + all timers cleared on pagehide/hidden.
-*/
+// Sign pool: the two labels.json files are the ONLY authority; dictionary.js `disabled` flags are never read and NONE is never playable.
 import { startCamera, stopCamera } from './camera/cameraUtils.js';
-// Game Leaderboards: loaded on demand, so a problem in that module can never stop this game from loading.
+// Loaded on demand so a leaderboard-module failure can never stop the game from loading.
 const reportScore = (game, difficulty, result) => import('./game-scores.js').then((m) => m.submitScore(game, difficulty, result)).catch((error) => console.warn('[game-scores] unavailable:', error));
 import { initMediaPipe, processFrame, isModelReady } from './tracking/mediapipe.js';
 import { drawSkeleton, clearCanvas } from './engine/renderer.js';
@@ -47,16 +28,13 @@ let stats = { correct: 0, wrong: 0, size: 0 }, startedAt = 0, tickId = null, eng
 let phase = 'static';             // 'static' | 'countdown' | 'waiting' | 'recording' | 'cooldown'
 let heldBrick = null, holdSince = 0, lastGoodAt = 0, ignoreGroup = null;
 let wrongLabel = null, wrongSince = 0, lastMissAt = 0;
-// XP (js/xp.js): the browser records each wall and calculates the reward; Firestore rules cap the write.
 let xpSessionP = Promise.resolve(null), brokenLog = [];
 let waitStart = 0, handLostAt = null, motionMs = 2500;
 let allowedStatic = { active: false, set: null }, allowedMotion = { active: false, set: null };
 
-// DEV-TEST ▼ TEMPORARY hooks for js/game-dev-test.js — delete every line containing "DEV-TEST" before the final defense.
-// DEV-TEST   They are no-ops unless the dev panel is active (needs localStorage 'lw_game_dev'='1'); a throw in dev code never breaks the game.
+// DEV-TEST hooks for js/game-dev-test.js (no-ops unless lw_game_dev=1). Remove by deleting every line containing "DEV-TEST".
 const dev = (name, ...args) => { try { return window.LWGameDev?.[name]?.(...args); } catch (e) { console.warn('[dev-test]', e); } };   // DEV-TEST
 
-// ── per-learner game progress ──────────────────────────────────────
 const emptyGameData = () => ({ gems: 0, walls: 0, badges: [], best: {} });
 let activeGameUid = null, gameData = emptyGameData(), gameSaveQueue = Promise.resolve();
 let gameProgressReady = Promise.resolve();
@@ -104,7 +82,6 @@ async function initializeGameProgress() {
 }
 gameProgressReady = initializeGameProgress();
 
-// ── helpers ───────────────────────────────────────────────────────
 const later = (fn, ms) => { const t = setTimeout(() => { timers.delete(t); fn(); }, ms); timers.add(t); return t; };
 const clearTimers = () => { timers.forEach(clearTimeout); timers.clear(); };
 const fmt = (ms) => { const s = Math.floor(ms / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
@@ -113,21 +90,20 @@ const setStatus = (msg) => { const el = $('camera-status'); el.textContent = msg
 const remaining = (type) => bricks.filter(b => !b.broken && (!type || b.type === type));
 const secs = (ms) => (ms / 1000).toFixed(1) + 's';
 
-// Lucide icons from the shared registry (js/icons.js). Returns '' if that script is missing, so text still renders.
+// Returns '' if js/icons.js is missing, so text still renders.
 const lwIcon = (id, o) => (window.LWIcons ? window.LWIcons.markup(id, o) : '');
-// 3 star icons, `n` of them lit. Counts are clamped because the best-run record comes from localStorage.
+// Counts are clamped because the best-run record comes from localStorage.
 const starsHtml = (n) => { n = Math.max(0, Math.min(3, Number(n) || 0)); return [1, 2, 3].map((i) => `<span class="gm-star${i <= n ? ' is-on' : ''}">${lwIcon('star')}</span>`).join(''); };
 
 function log(text, cls) {
   const ul = $('gm-log'), li = document.createElement('li');
   li.className = cls;
-  // check / x icon instead of a typed ✓ / ✗; setLabel puts the text in with textContent, so model labels are never parsed as HTML.
+  // setLabel uses textContent, so model labels are never parsed as HTML.
   if (window.LWIcons) window.LWIcons.setLabel(li, cls === 'ok' ? 'check' : 'x', text, { size: 'sm' }); else li.textContent = text;
   ul.prepend(li);
   while (ul.children.length > 30) ul.lastChild.remove();
 }
 
-// ── on-screen feedback: status pill, two timers, camera glow ─────
 const setPill = (text) => { $('gm-status').textContent = text; };
 const setCamMode = (mode) => { $('gm-cam').dataset.mode = mode; };
 function setTimer(kind, frac, text, active) {
@@ -163,9 +139,7 @@ function dropHold() {
   heldBrick = null; holdSince = 0; wrongLabel = null; wrongSince = 0;
 }
 
-// ── sign pool: signs the learner has FINISHED, optionally topped up ──
-// XP eligibility, Wall Breaker eligibility, and Time Attack all use the same
-// learned-sign union supplied by LWXP: xpState plus completed LESSON items.
+// XP, Wall Breaker and Time Attack eligibility all use the same LWXP learned-sign union.
 const withTimeout = (p, ms) => Promise.race([Promise.resolve(p), new Promise((res) => setTimeout(res, ms))]);
 
 async function getLearnedSignIds() {
@@ -179,9 +153,7 @@ async function getLearnedSignIds() {
   }
 }
 
-// Signs that exist in the curriculum (missions.js LESSON items). SIGN_DICTIONARY also holds detector-only
-// entries that no lesson teaches (phrases like ILY, I AM LEARNING, WHERE IS...), so the game never draws
-// from the raw dictionary. If missions.js isn't available, returns null = no curriculum filter.
+// SIGN_DICTIONARY also holds detector-only phrases no lesson teaches, so never draw from the raw dictionary.
 function getCurriculumSignIds() {
   try {
     const M = window.LWMissions;
@@ -194,9 +166,6 @@ function getCurriculumSignIds() {
 }
 
 // Playable = a model's labels.json can classify it AND a lesson teaches it.
-// labels.json is the ONLY authority for "can be classified" (via classifier.js, which maps each sign to the
-// model for its detection type and honours the classifier's own twin groups). dictionary.js `disabled`
-// flags are NOT used, and NONE can never pass. `requireModels` = the model weights must also be loaded.
 function playableFilter({ requireModels = false } = {}) {
   const curriculum = getCurriculumSignIds();
   return (s) => {
@@ -207,11 +176,9 @@ function playableFilter({ requireModels = false } = {}) {
   };
 }
 
-// The full playable set, derived from the labels (not from the dictionary).
 const playablePool = (opts) => getClassifiableSigns().filter(playableFilter(opts));
 
-// Twin signs (BRING/CARRY, 0/O ...) are the same gesture to the classifier, so two of them on one wall would
-// both ask for the identical sign. Keep one per group, preferring a sign that is itself a trained label.
+// Twin signs (BRING/CARRY, 0/O) are the same gesture to the classifier: keep one per group.
 function dedupeTwins(signs) {
   const keyOf = (s) => { const g = getSignGroup(s); return g.length === 1 ? null : g.slice().sort().join('|'); };
   const best = new Map();   // group key -> chosen sign
@@ -222,12 +189,10 @@ function dedupeTwins(signs) {
   return signs.filter((s) => { const k = keyOf(s); return !k || best.get(k) === s; });
 }
 
-// source: 'learned' (default) = ONLY finished signs, wall shrinks if you have fewer than the wall size
-//         'mixed'   = finished signs first, then unlearned lesson signs to fill the wall
-//         'all'     = any lesson sign
-// `ready` resolves true once the camera + models are loaded. Returns { signs, learnedSet, note }, or null if boot failed.
+// source: 'learned' (only finished signs; wall may shrink) | 'mixed' (top up with unlearned) | 'all'.
+// Returns { signs, learnedSet, note }, or null if boot failed.
 async function buildPool(size, source, ready) {
-  // Labels first (cheap, independent of the camera), so the pool never depends on a boot race.
+  // Labels first, so the pool never depends on a boot race.
   const [learnedAll, booted] = await Promise.all([getLearnedSignIds(), ready, loadModelLabels()]);
   if (!booted) return null;
   const usable = playableFilter({ requireModels: true });
@@ -267,12 +232,8 @@ async function refreshPoolNote() {
   } catch { $('gm-pool-note').textContent = ''; }
 }
 
-// ── wall ──────────────────────────────────────────────────────────
 function renderWall() {
   const wall = $('gm-wall'); wall.innerHTML = '';
-  // LAYOUT PASS: the wall now lives in the right-hand column next to the camera, so it is narrower than before.
-  // Cap rows at 5 bricks (9 -> 3x3, 15 -> 3x5, 21 -> 5 rows of 5/4/4/4/4) so bricks stay wide enough to read,
-  // and spread the remainder evenly instead of leaving one stretched brick on the last row.
   const rows = Math.max(ROWS, Math.ceil(bricks.length / 5)), base = Math.floor(bricks.length / rows), extra = bricks.length % rows;
   let from = 0;
   for (let r = 0; r < rows; r++) {
@@ -323,7 +284,6 @@ function computeAllowed() {
   allowedStatic = build('static'); allowedMotion = build('motion');
 }
 
-// a detected label -> first unbroken brick of that type it satisfies (twins count)
 function findBrick(label, type) {
   if (!label) return null;
   const group = getSignGroup(label);
@@ -347,7 +307,6 @@ function smash(b, viaMotion) {
   }
 }
 
-// ── static detection (free order) ────────────────────────────────
 function stepStatic(L, R, F, P, anyHandPresent, now) {
   if (!allowedStatic.active) return;
   const release = () => {
@@ -385,7 +344,6 @@ function stepStatic(L, R, F, P, anyHandPresent, now) {
   } else if (!r.matched) { wrongLabel = null; wrongSince = 0; }
 }
 
-// ── motion detection (button/Space -> 3-2-1-GO -> record) ────────
 function startMotion() {
   if (!running || phase !== 'static' || !allowedMotion.active) return;
   phase = 'countdown';
@@ -447,7 +405,6 @@ function stepMotion(L, R, F, P, anyHandPresent, now) {
   }                                  // waiting + not buffering = frame had no usable features; keep waiting
 }
 
-// ── main loop ─────────────────────────────────────────────────────
 function loop() {
   rafId = requestAnimationFrame(loop);
   if (!videoEl || videoEl.readyState < 2) return;
@@ -464,14 +421,11 @@ function loop() {
   }
 }
 
-// ── game flow ─────────────────────────────────────────────────────
 async function bootEngine() {
   if (engineReady || booting) return engineReady;
   booting = true;
   try {
     setStatus('Loading hand tracking, camera and sign models…');
-    // PERF FIX — these three used to run one after another (sum of all three waits).
-    // They don't depend on each other, so run them together (total = the slowest one).
     await Promise.all([
       initMediaPipe(),
       startCamera(videoEl, canvasEl),
@@ -483,7 +437,6 @@ async function bootEngine() {
     console.error('[game] boot failed:', e);
     stopCamera(videoEl);                       // don't leave the camera on after a failed boot
     setStatus(`Could not start: ${e.message}`);
-    // the start overlay covers #camera-status, so show the reason where the player can see it
     $('gm-pool-note').textContent = `Could not start: ${e.message}`;
   }
   booting = false;
@@ -492,15 +445,12 @@ async function bootEngine() {
 
 async function startGame() {
   const size = +$('gm-size').value, btn = $('gm-btn-start');
-  // PERF/UX FIX — instant feedback. Before, the button just went dead for several seconds
-  // (boot + up to 3x4s progress waits) with the only status text hidden under the overlay.
   btn.disabled = true; btn.textContent = 'Loading…';
   $('gm-pool-note').textContent = 'Loading hand tracking, camera and sign models…';
   let ok = false, pool = null;
   try {
     await gameProgressReady;
-    // engine boot and the sign-pool lookup are independent -> run them in parallel
-    // buildPool waits for the boot result itself, because the playable pool needs the models to be loaded.
+    // buildPool waits for the boot result itself: the playable pool needs the models loaded.
     const bootP = bootEngine();
     [ok, pool] = await Promise.all([bootP, buildPool(size, $('gm-source').value, bootP)]);
   } catch (e) {
@@ -538,8 +488,7 @@ async function startGame() {
 
 function finish() {
   running = false; clearInterval(tickId); clearTimers(); phase = 'static';
-  // PERF FIX — the rAF loop kept running MediaPipe + skeleton drawing behind the result modal.
-  // startGame() restarts it (`if (!rafId) loop()`), so it's safe to stop here.
+  // Stop the rAF loop behind the result modal; startGame() restarts it (`if (!rafId) loop()`).
   if (rafId) cancelAnimationFrame(rafId); rafId = null;
   clearCanvas(ctx, canvasEl.width, canvasEl.height);
   const ms = Date.now() - startedAt, total = stats.correct + stats.wrong;
@@ -547,8 +496,6 @@ function finish() {
   const stars = acc >= 0.85 ? 3 : acc >= 0.6 ? 2 : 1;
   const gems = stats.size + stars * 5;
   const d = load(), earned = [];
-  // XP badges are awarded by the shared browser engine and shown below via reportWall();
-  // the old local-only badge list (lw_game_v1.badges) remains display-only.
   d.gems += gems; d.walls++;
   const prev = d.best[stats.size];
   if (!prev || stars > prev.stars || (stars === prev.stars && ms < prev.ms)) d.best[stats.size] = { stars, ms };
@@ -567,13 +514,10 @@ function finish() {
   setCamMode('idle'); $('gm-btn-motion').disabled = true;
   showBest();
   reportWall();
-  // Leaderboard: ranked per wall size (9 / 15 / 21 bricks, the existing size menu). A wall that shrank because the learner
-  // knows fewer signs (e.g. 12 bricks) is not a ranked size, so submitScore() skips it. finish() = a cleared wall only.
+  // Ranked per wall size (9/15/21); a shrunken wall is not a ranked size, so submitScore() skips it.
   void reportScore('wall', String(stats.size), { timeMs: ms, misses: stats.wrong });
 }
 
-// Report the cleared wall and show the shared XP engine result. Gems/stars above stay local
-// and cosmetic; XP and badges are persisted with the paired Firestore transaction.
 async function reportWall() {
   const box = $('gm-xp'), badges = $('gm-badges');
   if (!box) return;
@@ -616,7 +560,6 @@ function shutdown() {
   const q = $('gm-quit'); if (q) q.hidden = true;
 }
 
-// Abandon the current wall: stops the camera, nothing is paid, setup panel comes back.
 function quitRun() {
   if (!running) return;
   shutdown();
@@ -625,7 +568,6 @@ function quitRun() {
   setStatus('Wall abandoned. Press Start to try again.');
 }
 
-// ── wire up ───────────────────────────────────────────────────────
 const clearDone = () => $('gm-progress').classList.remove('is-done');
 $('gm-btn-start').addEventListener('click', () => { clearDone(); startGame(); });
 $('gm-btn-again').addEventListener('click', () => { $('gm-result').hidden = true; clearDone(); startGame(); });

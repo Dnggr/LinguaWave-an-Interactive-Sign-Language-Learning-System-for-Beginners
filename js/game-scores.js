@@ -1,25 +1,5 @@
-/**
- * js/game-scores.js — Game Leaderboards: write a learner's best completed result, read a ranking.
- * Exposes window.LWGameScores and fires `lwgamescores-ready` (same pattern as window.LWXP / 'lwxp-ready').
- *
- * DATA MODEL  (new; no game stored per-attempt time/misses in a readable place before this)
- *   gameScores/{board}/entries/{uid}      board = "<game>__<difficulty>", e.g. construct__medium, wall__15, timeAttack__fingerspell
- *     { uid, game, difficulty, timeMs, misses, completed: true, achievedAt: serverTimestamp, gameVersion }
- *   ONE document per learner per board = their personal best, so there is nothing to de-duplicate and a board never
- *   holds more rows than there are players. Display name + avatar are NOT copied here: they are read from
- *   `publicProfiles` at display time. That keeps a single source of truth (no duplicated user records), keeps names
- *   fresh, and means "Hide me from leaderboards" (which deletes the publicProfiles row) hides the learner here too.
- *   Rules: firestore.rules -> match /gameScores/{board}/entries/{uid}.
- *
- * RANKING
- *   Firestore can only order by one field without a composite index, and ties need up to 4 keys, so: read the
- *   fastest CAP entries (single-field order, no index to deploy), then validate + rank in JavaScript with the pure
- *   rules in js/game-scores-core.mjs. The cap is far larger than the 50 rows shown, so a tie group would have to
- *   straddle row ~60 to be affected, which is outside the visible board.
- *
- * Not touched: XP, streaks, missions, progress, auth, firebase config. submitScore() is fire-and-forget safe: it
- * never throws and a failure never affects the game's own result or XP.
- */
+// gameScores/{board}/entries/{uid}: one personal-best doc per learner per board; names/avatars are read from publicProfiles (hiding there hides here).
+// Reads the fastest CAP entries by one field (no composite index) and ranks in JS via game-scores-core.mjs. submitScore() never throws.
 import { auth, db, doc, getDoc, collection, getDocs, query, orderBy } from './auth.js';
 import { limit, where, setDoc, documentId, serverTimestamp } from 'https://www.gstatic.com/firebasejs/12.16.0/firebase-firestore.js';
 import * as C from './game-scores-core.mjs';
@@ -36,10 +16,6 @@ async function currentUser() {
   return auth.currentUser || null;
 }
 
-/**
- * Record a COMPLETED run. Only stored when it beats the learner's previous best on that board.
- * Returns { ok, improved?, reason? }. Never throws.
- */
 export async function submitScore(game, difficulty, { timeMs, misses = 0 } = {}) {
   try {
     difficulty = String(difficulty);
@@ -62,7 +38,6 @@ export async function submitScore(game, difficulty, { timeMs, misses = 0 } = {})
   }
 }
 
-/** publicProfiles rows for these uids (hidden / deleted learners simply have no row). Map uid -> { name, avatar }. */
 async function loadProfiles(uids) {
   const out = new Map();
   const unique = [...new Set(uids)];
@@ -74,15 +49,7 @@ async function loadProfiles(uids) {
   return out;
 }
 
-/**
- * One ranking, ready to draw.
- * Resolves { rows, mine, capped }:
- *   rows   best-first, max 50, each { rank, uid, name, avatar, timeMs, misses }   (only learners with a public profile)
- *   mine   null when the signed-in learner has no valid result here; otherwise
- *          { timeMs, misses, rank } where rank is a number only when they are on the board (never guessed), plus
- *          hidden:true when they chose to hide from leaderboards, or outside:true when they rank below the rows read.
- * Rejects on Firestore errors so the page can show its error state + Retry.
- */
+// Resolves { rows, mine, capped }; rejects on Firestore errors so the page can show Retry.
 export async function loadBoard(game, difficulty) {
   difficulty = String(difficulty);
   if (!C.boardOf(game, difficulty)) throw Object.assign(new Error('unknown board'), { code: 'invalid-argument' });
@@ -100,7 +67,6 @@ export async function loadBoard(game, difficulty) {
       const own = ranked.find((r) => r.uid === user.uid);
       if (own) mine = { timeMs: own.timeMs, misses: own.misses, rank: null, hidden: true };
       else {
-        // Not among the fastest rows read: it is either slower than all of them (outside) or absent.
         const ownSnap = await getDoc(doc(db, 'gameScores', C.boardId(game, difficulty), 'entries', user.uid));
         const d = ownSnap.exists() ? { ...ownSnap.data(), _id: ownSnap.id } : null;
         if (d && C.isValidResult(d, game, difficulty, ownSnap.id)) mine = { timeMs: d.timeMs, misses: d.misses, rank: null, outside: true };

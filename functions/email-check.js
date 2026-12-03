@@ -1,67 +1,10 @@
-/**
- * functions/email-check.js — Email pre-validation logic (NEW, 2026-09-29)
- * ─────────────────────────────────────────────────────────────────
- * PURPOSE  : Decide whether an address is worth creating a Firebase
- *            account for. Used ONLY by the `checkEmailDeliverability`
- *            Cloud Function in functions/index.js, which is what the
- *            browser (js/auth.js → register()) actually calls.
- *
- * WHY A SEPARATE FILE : this file has NO firebase-* imports on purpose,
- *   so js/_test_email-check.node.js can exercise every rule below with
- *   plain Node (mocked fetch / dns) — no emulator, no network.
- *
- * REACHER vs FIREBASE (do not conflate these):
- *   - Reacher (https://github.com/reacherhq/check-if-email-exists)
- *     answers "does this address LOOK usable?" — syntax, MX records,
- *     an SMTP probe, disposable-domain list. It can NOT prove that the
- *     person typing the address owns the mailbox.
- *   - Firebase's sendEmailVerification() link is the ONLY thing that
- *     proves ownership. `Reacher says safe` NEVER means `verified`;
- *     nothing in this file marks anyone verified.
- *
- * THE REACHER SECRET NEVER LEAVES THE SERVER. It is read from a Firebase
- *   secret (functions/index.js → defineSecret) and passed in here as the
- *   `secret` option; it is never returned to the browser, never logged.
- *
- * REJECT RULES (checkWithReacher → interpretReacher):
- *   Reject ONLY on a clear negative:
- *     syntax.is_valid_syntax === false        -> 'invalid-syntax'
- *     mx.accepts_mail        === false        -> 'no-mail-server'
- *     misc.is_disposable     === true         -> 'disposable'   (policy flag)
- *     smtp.is_disabled       === true         -> 'undeliverable'
- *     smtp.is_deliverable === false AND
- *       smtp.can_connect_smtp === true        -> 'undeliverable'
- *     is_reachable === 'invalid'              -> 'undeliverable'
- *   Everything else is ACCEPTED, deliberately — including
- *   is_reachable 'risky' and 'unknown', catch-all domains, role
- *   accounts (info@, admin@), full inboxes, and any sub-object that
- *   came back as an {error} instead of data. Big providers (Outlook /
- *   Hotmail / Yahoo) routinely answer 'unknown' to SMTP probes, and a
- *   catch-all domain is a real school/company mailbox; rejecting them
- *   would lock out real learners. The verification email is the
- *   backstop for all of those, and an unverified account gets no access.
- *   A missing field is "not established", never "false" — every check
- *   above uses === false / === true, not falsy/truthy tests.
- *
- * FALLBACK  : if Reacher is not configured, times out, errors, or
- *   returns something unreadable, checkWithDns() runs a free MX/A lookup
- *   instead (this is what the earlier, never-deployed `checkEmailDomain`
- *   idea in js/auth.js was for). If DNS itself is inconclusive
- *   (SERVFAIL/timeout) the result is ACCEPT with checked:'skipped' —
- *   fail OPEN, same reasoning as above.
- *
- * NOTE : Google Cloud blocks outbound port 25, so Reacher's SMTP probe
- *   can NOT run inside a Cloud Function. Reacher must run on its own
- *   host (Docker: reacherhq/backend) and this file only calls its HTTP
- *   API (POST {REACHER_URL}/v0/check_email).
- * ─────────────────────────────────────────────────────────────────
- */
+// No firebase-* imports on purpose (tested in plain Node). Reacher is a pre-filter only; it never means "verified".
+// Reject only clear negatives (=== false / === true, never falsy); everything uncertain is accepted. Fails OPEN. Secret never returned or logged.
 "use strict";
 
 const MAX_EMAIL_LENGTH = 254; // keep in sync with MAX_EMAIL_LENGTH in js/auth.js
 const MAX_LOCAL_LENGTH = 64;
 
-/** Safe nested read: get(obj, ['a','b']) -> obj.a.b or undefined. */
 function get(obj, path) {
   let cur = obj;
   for (const key of path) {
@@ -71,16 +14,11 @@ function get(obj, path) {
   return cur;
 }
 
-/** Same policy as js/auth.js: trim only. No lowercasing of the local part. */
 function normalizeEmail(email) {
   return typeof email === "string" ? email.trim() : "";
 }
 
-/**
- * Cheap, network-free syntax gate. Deliberately permissive (Reacher/Firebase
- * do the strict work) — it only exists so obvious garbage never costs a
- * Reacher call. Returns true when the shape is plausible.
- */
+// Deliberately permissive network-free gate; Reacher/Firebase do the strict work.
 function looksLikeEmail(email) {
   if (!email || email.length > MAX_EMAIL_LENGTH) return false;
   if (/\s/.test(email)) return false;
@@ -96,17 +34,11 @@ function looksLikeEmail(email) {
 const accept = (checked) => ({ ok: true, checked });
 const reject = (reason, checked) => ({ ok: false, reason, checked });
 
-/**
- * Turns a Reacher /v0/check_email response body into { ok, reason?, checked }.
- * Pure function — see the REJECT RULES block at the top of this file.
- * Returns null when the body isn't a Reacher result at all (caller then
- * treats Reacher as unavailable and falls back to DNS).
- */
+// Returns null when the body is not a Reacher result (caller falls back to DNS).
 function interpretReacher(body, options) {
   const rejectDisposable = !options || options.rejectDisposable !== false;
   if (!body || typeof body !== "object") return null;
-  // A body with none of the fields we read (e.g. an error envelope) is not
-  // a usable answer — don't accept-by-default on it, fall back instead.
+  // A body with none of the fields we read is not an answer: fall back instead of accepting.
   const looksLikeResult =
     "is_reachable" in body || "syntax" in body || "mx" in body || "smtp" in body || "misc" in body;
   if (!looksLikeResult) return null;
@@ -123,12 +55,7 @@ function interpretReacher(body, options) {
   return accept("reacher"); // safe / risky / unknown / catch-all: allowed on purpose
 }
 
-/**
- * Calls the self-hosted Reacher backend. Throws on ANY problem (HTTP error,
- * timeout, bad JSON, unreadable body) so the caller can fall back to DNS.
- * @param {string} email        already-normalized address
- * @param {object} opts         { url, secret, timeoutMs, rejectDisposable, fetchImpl }
- */
+// Throws on ANY problem so the caller can fall back to DNS.
 async function checkWithReacher(email, opts) {
   const base = String((opts && opts.url) || "").trim().replace(/\/+$/, "");
   if (!base) throw new Error("Reacher URL not configured");
@@ -153,14 +80,7 @@ async function checkWithReacher(email, opts) {
   }
 }
 
-/**
- * Free fallback: does the domain publish a mail exchanger?
- *   - MX records present            -> accept (unless it's the RFC 7505 "null MX")
- *   - no MX but an A/AAAA record    -> accept (RFC 5321 implicit-MX rule)
- *   - domain does not exist at all  -> reject 'no-mail-server'
- *   - anything else (timeout, SERVFAIL) -> accept, checked:'skipped' (fail open)
- * @param {object} opts { dnsImpl } — a `dns.promises`-shaped object (tests inject one)
- */
+// MX -> accept (except RFC 7505 null MX); A/AAAA only -> accept (RFC 5321); NXDOMAIN -> reject; else accept checked:'skipped'.
 async function checkWithDns(email, opts) {
   const dnsImpl = (opts && opts.dnsImpl) || require("dns").promises;
   const domain = email.slice(email.lastIndexOf("@") + 1).toLowerCase();
@@ -189,13 +109,7 @@ async function checkWithDns(email, opts) {
   return reject("no-mail-server", "dns");
 }
 
-/**
- * The whole pipeline: syntax gate -> Reacher (if configured) -> DNS fallback.
- * Never throws for infrastructure problems — those become accept/'skipped'.
- * @param {string} rawEmail
- * @param {object} opts { url, secret, timeoutMs, rejectDisposable, fetchImpl, dnsImpl, log }
- * @returns {Promise<{ok:boolean, reason?:string, checked:string}>}
- */
+// Never throws for infrastructure problems; those become accept/'skipped'.
 async function checkEmailDeliverability(rawEmail, opts) {
   const email = normalizeEmail(rawEmail);
   if (!looksLikeEmail(email)) return reject("invalid-syntax", "syntax");

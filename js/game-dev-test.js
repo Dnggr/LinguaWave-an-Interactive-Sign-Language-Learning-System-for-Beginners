@@ -1,34 +1,5 @@
-/*
-  js/game-dev-test.js — DEVELOPER TEST PANEL for Wall Breaker  (TEMPORARY)
-  ─────────────────────────────────────────────────────────────────────────
-  PURPOSE   Lets the team test the LETTER and NUMBER signs (A–Z, 0–10) on both
-            models without grinding through lessons first:
-              • static model  -> HOLD signs   (24 letters, numbers 0-5, 7, 8)
-              • motion model  -> MOVE signs   (J, Z, and numbers 6, 9, 10)
-            Features: pick any subset for the wall (bypasses lesson progress),
-            labels.json audit for both models, live detector readout, a
-            "verified" checklist that survives reloads, force-break helpers to
-            test the reward screen, and a copy-able QA report.
-
-  REMOVE BEFORE THE FINAL DEFENSE — 3 steps, nothing else references this file:
-    1. Delete this file (js/game-dev-test.js).
-    2. Delete the <script> tag marked DEV-TEST in pages/game.html.
-    3. Delete every line in js/game.js that contains "DEV-TEST"
-       (find them with:  grep -n "DEV-TEST" js/game.js).
-  Quick switch-off without deleting: set DEV_TEST_ENABLED = false below.
-
-  SAFETY    Inert for learners. The panel only appears when the existing
-            game-gate dev flag is set in the browser console:
-                localStorage.setItem('lw_game_dev', '1')     (remove key = off)
-            Without the flag this module returns immediately, injects nothing
-            and never defines window.LWGameDev, so the hooks in game.js
-            become no-ops.
-
-  HOOKS     game.js calls window.LWGameDev.{getPool, blockSave, onStatic,
-            onMotion, onSmash, onMiss, attach}. Every call is wrapped in
-            try/catch inside game.js, so a bug here can never break the game.
-  ─────────────────────────────────────────────────────────────────────────
-*/
+// TEMPORARY dev panel, inert unless localStorage lw_game_dev=1. To remove: delete this file, the DEV-TEST <script> in
+// pages/game.html, and every line containing "DEV-TEST" in js/game.js. Every hook call is try/catch-wrapped in game.js.
 import { getSignsByCategory, getDetectionType } from './engine/dictionary.js';
 import { isClassifierReady, isMotionModelReady, getMotionModelError } from './engine/classifier.js';
 
@@ -41,7 +12,6 @@ const MOTION_LABELS = '../asl_motion_model/labels.json';
 function start() {
   const $ = (id) => document.getElementById(id);
 
-  // ── the letter + number universe (same dictionary the game/classifier use) ──
   const LETTERS = getSignsByCategory('alphabet').filter((s) => /^[A-Z]$/.test(s)).sort();   // drops the ILY phrase entry
   const NUMBERS = getSignsByCategory('numbers').sort((a, b) => Number(a) - Number(b));
   const ALL = [...LETTERS, ...NUMBERS];
@@ -50,7 +20,6 @@ function start() {
   const MOVE = ALL.filter((s) => kind(s) === 'motion');
   const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
-  // ── persisted state: { use, noSave, sel[], res{ sign:{pass,max} } } ──
   let st = { use: true, noSave: true, sel: ALL.slice(), res: {} };
   try {
     const j = JSON.parse(localStorage.getItem(STORE) || 'null');
@@ -69,7 +38,6 @@ function start() {
     if (Math.round(conf) > r.max) { r.max = Math.round(conf); persistSoon(); }
   };
 
-  // ── styles (tokens only, so light + dark follow the main theme) ──
   const css = document.createElement('style');
   css.id = 'gdt-style';
   css.textContent = `
@@ -107,7 +75,6 @@ function start() {
 @media (max-width:900px){.gdt-wrap{padding:var(--space-3) var(--space-4) 0}.gdt>summary{padding:var(--space-3) var(--space-4)}.gdt-body{padding:0 var(--space-4) var(--space-4)}}`;
   document.head.appendChild(css);
 
-  // ── panel markup ──
   const wrap = document.createElement('div');
   wrap.className = 'gdt-wrap';
   wrap.innerHTML = `
@@ -176,10 +143,9 @@ function start() {
   </div>
 </details>`;
   const gm = document.querySelector('.gm');
-  if (!gm) return;                                   // not the game page
+  if (!gm) return;
   gm.parentNode.insertBefore(wrap, gm);
 
-  // ── rendering ──
   function chip(s) {
     const b = document.createElement('button');
     b.type = 'button';
@@ -249,7 +215,6 @@ function start() {
   }
   const paintAll = () => { paintChips(); paintSummary(); paintTracker(); paintCoverage(); paintMisses(); paintRunButtons(); };
 
-  // ── labels.json audit (AGENTS.md "Model Label Alignment") ──
   async function checkCoverage() {
     coverage = null; paintCoverage();
     const get = async (p) => {
@@ -269,7 +234,6 @@ function start() {
     paintChips(); paintCoverage();
   }
 
-  // ── force-break helpers (test the reward screen / skip a stubborn sign) ──
   function force(filter) {
     if (!api?.isRunning?.()) return;
     forcing = true;
@@ -282,7 +246,6 @@ function start() {
     if (sign) force((b) => b.sign === sign);
   });
 
-  // ── QA report ──
   function report() {
     const n = ALL.filter(passed).length;
     const lines = [`Wall Breaker dev test — ${new Date().toLocaleString()}`, `Verified ${n}/${ALL.length}`, ''];
@@ -304,7 +267,6 @@ function start() {
     }
   }
 
-  // ── wiring ──
   wrap.querySelector('.gdt-body').addEventListener('click', (e) => {
     const c = e.target.closest('.gdt-chip');
     if (c) {
@@ -334,7 +296,6 @@ function start() {
     st.res = {}; persist(); paintChips(); paintTracker();
   });
 
-  // ── the hooks game.js calls ──
   window.LWGameDev = {
     attach(a) { api = a; paintRunButtons(); },
     getPool() {                                      // replaces the learned-progress pool while "Use this test set" is on

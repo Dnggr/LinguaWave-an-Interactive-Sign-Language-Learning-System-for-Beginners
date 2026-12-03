@@ -15,75 +15,6 @@
       root.style.background = resolved === 'light' ? '#F8FAFC' : '#0F172A';
     })();
   </script>
-  <!--
-    pages/edit-profile.html — Account Profile
-    ─────────────────────────────────────────────────────────────────
-    Reached from pages/settings.html's "Edit Profile" button. Five
-    things live here:
-      0. Profile picture — same picker as pages/profile.html (round
-         button on the picture opens a <dialog> with the pictures from
-         js/avatars.js; only the picture ID is saved, via
-         window.LWAuth.updateAvatar()). Logic: initAvatarPicker() in
-         js/edit-profile.js; its CSS is copied into this page's <style>
-         block below (css/profile.css is not loaded on this page).
-      1. Display name edit.
-      2. Change Email — RECONCILED this pass: a teammate session built
-         this as part of an in-page modal on pages/settings.html at
-         the same time this page was built; kept this page as the
-         real destination instead (see pages/settings.html's own
-         RECONCILED note) and pulled the operation in from there.
-      3. Change Password + "forgot your current password" reset email
-         — js/account-security.js, added from OUTSIDE js/auth.js
-         (see that file's own header comment for why it's safe).
-      4. Delete Account — RECONCILED this pass, same story as Change
-         Email above.
-
-    XP REMOVAL (this pass): this page used to also carry a fifth thing
-    here, an account-wide Level/XP summary card (js/xp.js) — removed,
-    along with its initLevelCard() function in js/edit-profile.js and
-    the js/xp.js <script> tag below.
-
-    COLLAPSIBLE SECURITY SECTIONS (this pass): Password and Delete account
-    are now one-line rows with a button (GitHub's "Change password" /
-    Hide pattern; W3Schools' delete-account flow as the second reference).
-    The form behind each one stays hidden until its button is clicked,
-    and clicking Hide (or finishing the action) puts it away again and
-    clears whatever was typed. js/edit-profile.js decides the state:
-      - Password: if the account has no email/password sign-in (Google
-        only), the button is DISABLED and a note explains that Google
-        manages the sign-in, same idea as W3Schools' greyed-out
-        "Reset password" for Google sign-ups. Accounts that also have a
-        password (e.g. Google linked to an email account) keep it enabled.
-      - Delete account: opens the same warning, typed DELETE and confirm
-        modal as before; nothing about how deletion works changed.
-    js/account-security.js is no longer loaded: it is not in the repo,
-    and js/auth.js already exports changePassword() / sendPasswordReset().
-
-    Change Email and Delete Account both call window.LWAuth (js/auth.js
-    PROFILE MANAGEMENT block) — .updateUserEmail() reauthenticates then
-    sends a confirmation link (the login email doesn't change until
-    it's clicked); .deleteAccount() reauthenticates, then flags the
-    account for grace-period deletion and signs the learner out — see
-    auth.js's deleteAccount() header comment for the full design (this
-    pass replaced its old instant hard-delete). Display name also calls
-    window.LWAuth — .updateUsername() — rather than the raw doc/db/setDoc
-    handles this page used to reach for directly: those were
-    deliberately removed from window.LWAuth (see auth.js's SECURITY
-    note) since they let anyone in the browser console write arbitrary
-    fields to their own Firestore profile.
-
-    GUARD CONFIRM MODAL: every action that changes account state (name,
-    email, password, delete) now goes through window.LWConfirmGuard()
-    first — a 5-second-countdown "are you sure?" modal (10 seconds for
-    Delete Account), own copy of
-    pages/settings.html's (js/settings-page.js), since the two pages
-    don't share one DOM. Delete Account additionally requires typing
-    "DELETE" first, same as the teammate session's original design —
-    it's the single most destructive action on this page.
-
-    CONNECTS : ← pages/settings.html ("Edit Profile" button)
-    ─────────────────────────────────────────────────────────────────
-  -->
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Edit Profile | LinguaWave</title>
@@ -93,9 +24,7 @@
   <link rel="stylesheet" href="../css/app.css" />
 
   <script type="module" src="../js/auth.js"></script>
-  <!-- Shared icon system. Plain <script> (not a module) and NOT deferred:
-       window.LWIcons must exist before any page script, inline script or
-       module body runs. See js/icons.js. -->
+  <!-- Plain, non-deferred: window.LWIcons must exist before any other script runs. -->
   <script src="../js/icons.js"></script>
   <script src="../js/theme.js" defer></script>
   <script>
@@ -104,12 +33,7 @@
   });
   </script>
   <style>
-    /* Page-scoped, same pattern as pages/settings.html's own <style>
-       block: layout only, every color/spacing value still comes from
-       css/style.css's tokens. */
     .profile-card { display: flex; align-items: center; gap: var(--space-6); flex-wrap: wrap; }
-    /* Picture slot: 88px circle with the same round "change" button profile.html
-       puts on its big picture (smaller here to suit the smaller picture). */
     .profile-card__avatar { position: relative; width: 88px; height: 88px; flex-shrink: 0; }
     .profile-card__avatar .lw-avatar { width: 100%; height: auto; aspect-ratio: 1; border-width: 1px; }
     .profile-card__avatar .lw-avatar--initial { font-family: var(--font-display); font-size: var(--fs-2xl); }
@@ -126,7 +50,6 @@
     .profile-side__change[aria-expanded="true"] { color: var(--clr-accent-text); border-color: var(--clr-accent); }
     .profile-side__change:focus-visible { outline: 3px solid var(--clr-accent); outline-offset: 2px; }
 
-    /* Picture picker dialog — copied from css/profile.css (same look as pages/profile.html). */
     .avatar-picker { display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: var(--space-3); }
     .avatar-option { position: relative; display: block; border-radius: 50%; cursor: pointer; }
     .avatar-option input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; z-index: 1; }
@@ -165,19 +88,13 @@
     .avatar-dialog__close:focus-visible { outline: 3px solid var(--clr-accent); outline-offset: 2px; }
     .profile-card__info { flex: 1; min-width: 220px; }
     .profile-card__email { color: var(--clr-text-muted); font-size: var(--fs-sm); margin-top: var(--space-2); }
-    /* aria-disabled buttons (e.g. "Save changes" with no edits): dimmed and not-allowed like
-       .btn:disabled, but still focusable. style.css's hover/active rules only exclude :disabled,
-       so they are undone here. */
+    /* aria-disabled buttons stay focusable; style.css hover/active rules only exclude :disabled, so they are undone here. */
     .btn[aria-disabled="true"] { opacity: .45; cursor: not-allowed; }
     .btn--primary[aria-disabled="true"]:hover { background: var(--clr-accent); }
     .btn[aria-disabled="true"]:active { transform: none; }
     .password-actions { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--space-3); }
-    /* Delete Account card heading — same red-as-text token
-       .modal__section--danger used on pages/settings.html's old
-       in-page modal draft, applied here to a plain .card instead. */
     .danger-title { color: var(--clr-red-text); }
 
-    /* UX pass — section rhythm, 2-col password row, calmer danger zone. */
     .container--narrow > .card h2 { font-size: var(--fs-lg); }
     .container--narrow > .card { scroll-margin-top: var(--space-6); }
     .form-row-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 var(--space-4); }
@@ -191,10 +108,7 @@
       .password-actions .btn { flex: 1 1 auto; }
     }
 
-    /* Collapsible sections (GitHub-style): a header row with a button, and a
-       panel that stays hidden until the button is clicked. The [hidden] rule
-       is needed because .edit-hint / flex rules would otherwise override the
-       browser's default display:none for the hidden attribute. */
+    /* The [hidden] rule is needed because display rules would otherwise override the UA [hidden] style. */
     .collapse-card [hidden] { display: none !important; }
     .collapse-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); flex-wrap: wrap; }
     .collapse-head__text { min-width: 0; }
@@ -208,8 +122,6 @@
     @keyframes collapse-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
     @media (prefers-reduced-motion: reduce) { .collapse-panel { animation: none; } }
     .lw-force-reduced-motion .collapse-panel { animation: none; }
-    /* Outlined red button for the Delete account row, so the solid red
-       "Delete my account" inside the panel stays the one loud action. */
     .btn--danger-outline { background: transparent; color: var(--clr-red-text); border: 1px solid var(--clr-red); }
     .btn--danger-outline:hover:not(:disabled) { background: var(--clr-red-soft); }
     .edit-hint--ok  { color: var(--clr-success); }
@@ -218,26 +130,19 @@
       .collapse-head .btn { width: 100%; }
     }
 
-    /* Guard confirm modal (RECONCILED — own copy of
-       pages/settings.html's, since the two pages don't share a DOM).
-       Reuses existing tokens throughout — only the overlay/panel
-       shell has no existing equivalent. */
     .modal-overlay {
       position: fixed; inset: 0;
-      /* Deliberately NOT --backdrop — that token is a light, blurred
-         frosted-glass tint for the sticky .navbar, not a scrim for
-         dimming page content behind a modal. Works the same
-         regardless of which theme is active. */
+      /* Deliberately not --backdrop (that is the navbar's light frosted tint); this is a theme-independent scrim. */
       background: rgba(15, 23, 42, 0.55);
       display: flex; align-items: center; justify-content: center;
       padding: var(--space-4);
-      z-index: 1000; /* same top-layer treatment as .skip-link */
+      z-index: 1000;
     }
     .modal-overlay[hidden] { display: none; }
     .modal {
       background: var(--clr-surface);
       border: 1px solid var(--clr-border);
-      border-radius: var(--radius-xl); /* matches .card */
+      border-radius: var(--radius-xl);
       box-shadow: var(--shadow-card);
       max-width: 480px; width: 100%; max-height: 90vh; overflow-y: auto;
       padding: var(--space-6);
@@ -247,18 +152,8 @@
     .modal--guard { max-width: 400px; }
     .modal--guard p { font-size: var(--fs-sm); color: var(--clr-text); margin: 0 0 var(--space-5); overflow-wrap: anywhere; }
     .modal__actions { display: flex; justify-content: flex-end; gap: var(--space-3); }
-    /* Keeps the Confirm button's width stable as its label counts down
-       from "Confirm (5)" to "Confirm" so it doesn't jump around. */
     .modal__actions .btn--danger { min-width: 8.5em; }
   
-    /* ── Password card: eye toggle + strength bar (same look as Sign Up, css/auth.css) ── */
-    /**
-     * Password card on pages/edit-profile.html
-     * Same eye toggle + strength bar as the Sign Up form (css/auth.css), but
-     * self-contained: edit-profile.html does not load auth.css.
-     * Colour is never the only signal: each level also has a text label and
-     * a different bar length.
-     */
     .pw-field { position: relative; }
     .pw-field .form-input { width: 100%; box-sizing: border-box; } /* the wrapper div stops .form-group from stretching the input, so do it here */
     .pw-field .form-input--has-toggle { padding-right: 52px; }
@@ -280,7 +175,6 @@
     .pw-toggle[aria-pressed="true"] .pw-toggle__icon--show { display: none; }
     .pw-toggle[aria-pressed="true"] .pw-toggle__icon--hide { display: block; }
 
-    /* Strength bar. Fill slides with transform (not width) so nothing reflows. */
     .pw-meter {
       --pw-fill: 0;
       display: flex; align-items: center; gap: var(--space-3);
@@ -302,7 +196,7 @@
     .pw-meter[data-level="strong"]      { --pw-color: var(--clr-success, #16a34a); }
     .pw-meter[data-level="very-strong"] { --pw-color: var(--clr-success-strong, #0d9488); }
     .pw-meter__label {
-      min-width: 6rem; text-align: right; /* sized for "Very strong" so the bar never shifts */
+      min-width: 6rem; text-align: right;
       font-size: var(--fs-sm); font-weight: 600; color: var(--clr-text);
     }
     .pw-sr {
@@ -316,7 +210,7 @@
   </style>
   <!-- Role guard: admin -> admin pages only, learners -> out of admin pages. Keep synchronous, in <head>. -->
   <script src="../js/role-guard.js"></script>
-  <!-- Mobile/tablet layer — must stay after every other stylesheet. See css/responsive.css. -->
+  <!-- Mobile/tablet layer — must stay after every other stylesheet. -->
   <link rel="stylesheet" href="../css/responsive.css" />
   <script src="../js/mobile-nav.js" defer></script>
   <script src="../js/game-gate.js" defer></script>
@@ -381,11 +275,8 @@
           <h1>Edit Profile</h1>
           <p class="text-muted mt-2">Your picture, name and account security.</p>
 
-          <!-- ── PROFILE ─────────────────────────────────────────── -->
           <div class="card mt-8 profile-card">
-            <!-- Picture + round change button (same markup/ids as pages/profile.html).
-                 The initial inside #profile-avatar is the instant placeholder; js/edit-profile.js
-                 swaps in the saved picture once it knows which one it is. -->
+            <!-- The initial is the instant placeholder; js/edit-profile.js swaps in the saved picture. -->
             <div class="profile-card__avatar">
               <div id="profile-avatar" aria-hidden="true"><span class="lw-avatar lw-avatar--hero lw-avatar--initial" data-user-initial></span></div>
               <button type="button" class="profile-side__change" id="btn-change-avatar"
@@ -404,37 +295,6 @@
             <button class="btn btn--primary" id="btn-save-name">Save changes</button>
           </div>
 
-          <!-- ── CHANGE EMAIL (RECONCILED — pulled in from a teammate's
-               pass; see this page's header comment) ────────────────
-               window.LWAuth.updateUserEmail() reauthenticates with
-               the current password, then sends a confirmation link to
-               the new address — the login email itself doesn't change
-               until that link is clicked, so nothing here touches the
-               on-page email display above. -->
-          <!-- [DISABLED] Change Email card — commented out, not deleted. To restore it: remove this comment
-               wrapper here AND uncomment the initEmailForm() call in js/edit-profile.js (initEmailForm itself is intact).
-          <div class="card mt-6">
-            <h2 class="mb-2">Change Email</h2>
-            <p class="text-muted" style="font-size: var(--fs-sm);">We'll send a confirmation link to the new address — your login email won't change until you click it.</p>
-            <div class="form-group mt-3">
-              <label for="new-email-input">New email address</label>
-              <input type="email" id="new-email-input" class="form-input" autocomplete="off" maxlength="254" />
-            </div>
-            <div class="form-group mt-3">
-              <label for="email-password-input">Current password</label>
-              <input type="password" id="email-password-input" class="form-input" autocomplete="current-password" />
-            </div>
-            <button class="btn btn--primary mt-4" id="btn-change-email" type="button">Update Email</button>
-          </div>
-          -->
-
-          <!-- ── PASSWORD ─────────────────────────────────────────
-               One row (title, status, button). The form is hidden until
-               the button is clicked. js/edit-profile.js disables the
-               button for accounts with no email/password sign-in (Google
-               only) and shows #password-google-note instead. The button
-               starts disabled so a Google account never sees it enabled
-               for a moment while the sign-in method is being checked. -->
           <div class="card mt-6 collapse-card" id="password-card">
             <div class="collapse-head">
               <div class="collapse-head__text">
@@ -464,7 +324,6 @@
                     <input type="password" id="new-password-input" class="form-input form-input--has-toggle" autocomplete="new-password" autocapitalize="off" autocorrect="off" spellcheck="false" aria-describedby="new-password-hint" />
                     <button type="button" class="pw-toggle" data-pw-toggle="new-password-input" data-pw-name="new password" aria-label="Show new password" aria-pressed="false" aria-controls="new-password-input"><svg class="pw-toggle__icon--show" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/></svg><svg class="pw-toggle__icon--hide" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49"/><path d="M14.084 14.158a3 3 0 0 1-4.242-4.242"/><path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143"/><path d="m2 2 20 20"/></svg></button>
                   </div>
-                  <!-- Hidden until something is typed. The bar is decorative; the text label says the same. -->
                   <div class="pw-meter" id="new-password-meter" data-level="empty">
                     <div class="pw-meter__track" aria-hidden="true"><div class="pw-meter__fill"></div></div>
                     <span class="pw-meter__label" role="status" aria-live="polite"><span class="pw-sr">Password strength: </span><span id="new-password-level"></span></span>
@@ -487,16 +346,7 @@
             </div>
           </div>
 
-          <!-- ── DELETE ACCOUNT (RECONCILED — pulled in from a
-               teammate's pass; see this page's header comment) ──────
-               window.LWAuth.deleteAccount() reauthenticates, then
-               flags the account for grace-period deletion and signs
-               the learner out — nothing is deleted immediately. Typed
-               "DELETE" + password here, THEN the guard-confirm modal
-               below — double confirmation for the most consequential
-               action on this page, same design the teammate session
-               used, even though it's reversible for a while now (see
-               auth.js's deleteAccount()/login() for the full design). -->
+          <!-- LWAuth.deleteAccount() reauthenticates, flags the account for grace-period deletion and signs out; typed DELETE + guard modal = double confirmation. -->
           <div class="card mt-6 danger-card collapse-card" id="delete-card">
             <div class="collapse-head">
               <div class="collapse-head__text">
@@ -507,20 +357,12 @@
                       aria-expanded="false" aria-controls="delete-panel">Delete account</button>
             </div>
             <div class="collapse-panel" id="delete-panel" role="group" aria-labelledby="delete-title" hidden>
-              <!-- Original one-line text, kept for reference:
-              This deactivates your account and signs you out immediately. Log back in within 30 days to cancel — after that, your account and all learning progress are permanently deleted. -->
               <p class="text-muted" style="font-size: var(--fs-sm);">Deleting your account is a two-step process, so you have time to change your mind:</p>
               <ul class="danger-steps">
                 <li>You are signed out immediately.</li>
                 <li>You have <span id="delete-grace-days">30</span> days to cancel &mdash; just log back in.</li>
                 <li>After that, your account and all learning progress are permanently deleted.</li>
               </ul>
-              <!-- [DISABLED] Current password field — commented out, not deleted (js/edit-profile.js no longer requires it).
-              <div class="form-group mt-3">
-                <label for="delete-password-input">Current password</label>
-                <input type="password" id="delete-password-input" class="form-input" autocomplete="current-password" />
-              </div>
-              -->
               <div class="form-group mt-4">
                 <label for="delete-confirm-input">Type <strong>DELETE</strong> to confirm</label>
                 <input type="text" id="delete-confirm-input" class="form-input" autocomplete="off" placeholder="DELETE" aria-describedby="delete-confirm-hint" />
@@ -530,11 +372,6 @@
             </div>
           </div>
 
-          <!-- ── PICTURE PICKER (same markup as pages/profile.html) ─────────
-               Native <dialog>: focus trap + Esc come from the browser.
-               Wired by initAvatarPicker() in js/edit-profile.js. Saving a
-               picture is NOT behind the guard modal: it is
-               cosmetic and instantly reversible (same as on Profile). -->
           <dialog class="avatar-dialog" id="avatar-panel" aria-labelledby="avatar-picker-label">
             <div class="avatar-dialog__body">
               <button type="button" class="avatar-dialog__close" id="btn-close-avatar" aria-label="Close">
@@ -555,15 +392,7 @@
             </div>
           </dialog>
 
-          <!-- ── GUARD CONFIRM MODAL (RECONCILED — own copy of
-               pages/settings.html's, since the two pages don't share
-               one DOM) ───────────────────────────────────────────────
-               Generic "Do you want to …?" modal reused by every
-               state-changing action on this page (name, email,
-               password, delete). Its message is set at open time by
-               window.LWConfirmGuard(message) in js/edit-profile.js;
-               the Confirm button starts disabled and counts down from
-               "Confirm (5)" ("Confirm (10)" for Delete) to "Confirm" before it can be clicked. -->
+          <!-- Message set by window.LWConfirmGuard(message) in js/edit-profile.js; Confirm counts down (5s, 10s for Delete) before it can be clicked. -->
           <div class="modal-overlay" id="guard-confirm-modal" hidden>
             <div class="modal modal--guard" role="alertdialog" aria-modal="true" aria-labelledby="guard-confirm-title" tabindex="-1">
               <div class="modal__head">
@@ -580,27 +409,16 @@
         </div>
       </section>
 
-    </div><!-- /.app-main -->
-  </div><!-- /.app-shell -->
+    </div>
+  </div>
 
   <script src="../js/main.js"></script>
   <script src="../js/missions.js"></script>
   <script src="../js/avatars.js"></script>
   <script src="../js/edit-profile.js"></script>
-  <!-- Password card extras (eye toggles, strength bar). Display only; must stay AFTER edit-profile.js. -->
+  <!-- Display only; must stay AFTER edit-profile.js. -->
   <script>
-    /**
-     * eye toggles, strength bar and match line for the
-     * Password card on pages/edit-profile.html.
-     * ─────────────────────────────────────────────────────────────────
-     * Display only. It never changes what js/edit-profile.js does: same
-     * element ids, same validation (window.LWAuth.getPasswordStrength), and
-     * nothing typed is logged, stored or sent. The "Password needs ..." line
-     * under the field is still written by edit-profile.js (#new-password-hint).
-     *
-     * Load as a plain <script> AFTER js/edit-profile.js. LWAuth is read lazily
-     * (on input), because auth.js is a module and runs after plain scripts.
-     */
+    /* Display only; same ids and validation as js/edit-profile.js. Plain script AFTER edit-profile.js; LWAuth is read lazily because auth.js is a module. */
     (function () {
       'use strict';
       var $ = function (id) { return document.getElementById(id); };
@@ -613,7 +431,6 @@
 
       var LEVEL_TEXT = { weak: 'Weak', medium: 'Medium', strong: 'Strong', 'very-strong': 'Very strong' };
 
-      /* ── Eye toggles ── */
       function setVisible(btn, visible) {
         var input = $(btn.getAttribute('data-pw-toggle'));
         if (!input) return;
@@ -630,7 +447,6 @@
         });
       });
 
-      /* ── Strength bar ── */
       function accountEmail() {
         try {
           var u = window.LWAuth && window.LWAuth.getCurrentUser && window.LWAuth.getCurrentUser();
@@ -648,8 +464,6 @@
         $('new-password-level').textContent = LEVEL_TEXT[s.level] || '';
       }
 
-      /* ── Confirm line: "match" when equal, "do not match" once it has
-            clearly diverged (not while the person is still typing) ── */
       function renderMatch(onBlur) {
         if (!matchEl) return;
         var c = confirmEl.value, n = newEl.value;
@@ -668,8 +482,6 @@
       confirmEl.addEventListener('input', function () { renderMatch(false); });
       confirmEl.addEventListener('blur', function () { renderMatch(true); });
 
-      /* ── Reset when the card closes (edit-profile.js hides the panel and
-            clears the three fields; this clears what it doesn't know about) ── */
       new MutationObserver(function () {
         if (!panel.hidden) return;
         renderMeter();

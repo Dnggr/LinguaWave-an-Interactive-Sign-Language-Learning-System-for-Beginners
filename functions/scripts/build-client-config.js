@@ -1,8 +1,4 @@
-/**
- * LEGACY: Generates js/xp-config.js (display-only mirror) from functions/xp-config.js.
- *   node functions/scripts/build-client-config.js
- * The active Spark economy is in js/xp-engine.mjs. Do not use this script for economy changes.
- */
+// LEGACY: regenerates display-only js/xp-config.js. Do not use for economy changes (those go in js/xp-engine.mjs).
 'use strict';
 const fs = require('fs');
 const path = require('path');

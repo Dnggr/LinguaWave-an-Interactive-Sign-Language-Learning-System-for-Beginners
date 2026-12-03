@@ -1,14 +1,9 @@
-/**
- * functions/_test_xp.node.js — plain-Node tests for xp-engine.js and xp.js (fake Firestore, no emulator).
- *   node functions/_test_xp.node.js
- */
 'use strict';
 const Module = require('module');
 const path = require('path');
 let fails = 0, passes = 0;
 const assert = (c, m) => { if (c) passes++; else { fails++; console.error('FAIL:', m); } };
 
-/* ── fake firebase ─────────────────────────────────────────── */
 const store = new Map();
 let clock = Date.UTC(2026, 9, 5, 4, 0, 0);
 const snap = (p) => ({ exists: store.has(p), data: () => (store.has(p) ? JSON.parse(JSON.stringify(store.get(p))) : undefined), ref: { path: p } });
@@ -45,7 +40,6 @@ const { CONFIG } = require('./xp-config');
 const X = require('./xp');
 const M = require('./curriculum-manifest.json');
 
-/* ── engine ────────────────────────────────────────────────── */
 assert(E.xpForLevel(1) === 0 && E.xpForLevel(2) === 100 && E.xpForLevel(3) === 225, 'level curve');
 assert(E.levelFromXp(99) === 1 && E.levelFromXp(100) === 2 && E.levelFromXp(1e9) === 30, 'levelFromXp + cap');
 for (let l = 2; l <= 30; l++) assert(E.xpForLevel(l) - E.xpForLevel(l - 1) === 100 + 25 * (l - 2), `step ${l}`);
@@ -79,7 +73,6 @@ assert(E.validateGameTiming({ sessionSigns: signs, broken: [{ s: 'Z', t: 1000 },
 assert(E.validateGameTiming({ sessionSigns: signs, broken: ok.map((b) => ({ ...b, t: b.t + 60000 })), serverElapsedMs: 3500 }) === 'clock_mismatch', 'client claims more time than server saw');
 assert(E.validateGameTiming({ sessionSigns: ['A'], broken: [{ s: 'A', t: 1000, m: true }], serverElapsedMs: 1500 }) === 'too_fast', 'motion brick needs 3s');
 
-/* ── callables ─────────────────────────────────────────────── */
 const auth = (uid, email = `${uid}@x.com`) => ({ uid, token: { email, email_verified: true } });
 const call = (fn, uid, data) => fn({ auth: uid ? auth(uid) : null, data });
 const tick = (ms) => { clock += ms; };
@@ -146,7 +139,7 @@ const mid = 'm_alphabet'; const mis = M.missions[mid];
   const learnedFor = (uid, n) => { const s = state(uid) || {}; return s; };
   const pool = M.signs.slice(0, 40);
   store.set('users/u3', { name: 'Cy' });
-  // teach u3 via full backfill-like direct state so we can test the game (write state directly = test setup only)
+  // teach u3 via direct state (test setup only)
   await call(X.claimLessonItem, 'u3', { missionId: mid, itemIndex: 0, tz: 'UTC' });
   const st = state('u3'); st.learnedSigns = pool.slice(0, 15); store.set('xpState/u3', st);
 
@@ -185,8 +178,7 @@ const mid = 'm_alphabet'; const mis = M.missions[mid];
   assert(rr.xpGained === 26, 'new day, full pay again');
   assert(state('u3').streak.current >= 2, 'streak grew across days');
 
-  // Time Attack has its own eligibility/reward path, shares the game XP cap,
-  // and must never grant Wall Breaker badges or increment wall totals.
+  // Time Attack shares the game XP cap but must never grant Wall Breaker badges or increment wall totals.
   store.set('users/u12', { name: 'Tia' });
   await call(X.claimLessonItem, 'u12', { missionId: mid, itemIndex: 0, tz: 'UTC' });
   const ta = await call(X.startGameSession, 'u12', { signs: ['A'], mode: 'timeAttack' });
@@ -255,7 +247,7 @@ const mid = 'm_alphabet'; const mis = M.missions[mid];
   assert(state('u7').tz === 'Asia/Manila', 'tz change refused inside cooldown');
   await call(X.claimLessonItem, 'u9', {}).catch(() => {});
 
-  // users/{uid} trigger: pending deletion removes the leaderboard row; rename syncs; XP can't resurrect it
+  // users/{uid} trigger: pending deletion removes the leaderboard row; rename syncs; XP cannot resurrect it
   store.set('users/u11', { name: 'Ivy' });
   await call(X.claimLessonItem, 'u11', { missionId: mid, itemIndex: 0, tz: 'UTC' });
   assert(store.has('publicProfiles/u11'), 'u11 is on the board');

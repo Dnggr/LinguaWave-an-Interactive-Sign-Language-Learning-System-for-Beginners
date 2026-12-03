@@ -1,8 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <!-- Same theme-flash-prevention snippet every page in this repo uses.
-       Must stay first in <head>. -->
+  <!-- Theme-flash prevention. Must stay first in <head>. -->
   <script>
     (function () {
       var pref = localStorage.getItem('lw-theme') || 'system';
@@ -17,31 +16,7 @@
       root.style.background = resolved === 'light' ? '#F8FAFC' : '#0F172A';
     })();
   </script>
-  <!--
-    pages/orientation.html — Orientation
-    ─────────────────────────────────────────────────────────────────
-    PURPOSE : New-user Orientation. Must be completed before Chapter 1
-              unlocks (see js/missions.js isOrientationComplete() and
-              js/orientation.js). Completed by scrolling to the end of
-              the page or clicking "Continue to the Learning Path →".
-
-    CONTENT : The full Introduction to ASL material (history, Deaf
-              awareness, benefits, visual communication, learning
-              tips), moved here from the former pages/intro-to-asl.html
-              so there is one copy. Written from established ASL
-              linguistics (Stokoe's five parameters, the history of the
-              American School for the Deaf) and widely documented
-              Deaf-culture etiquette, in original wording. Replaces the
-              earlier shorter version and its video placeholder.
-
-    SIDEBAR : same app shell as the other learner pages. The account
-              card (avatar, name, role) and the Log Out button are built
-              and wired by js/main.js, which reads the signed-in user
-              from js/auth.js. This page used to omit auth.js, so the
-              card showed "Guest" and Log Out did nothing. auth.js must
-              stay loaded BEFORE main.js.
-    ─────────────────────────────────────────────────────────────────
-  -->
+  <!-- Orientation must be completed before Chapter 1 unlocks (js/missions.js isOrientationComplete(), js/orientation.js). -->
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="robots" content="noindex, nofollow" />
@@ -54,7 +29,6 @@
   <link rel="stylesheet" href="../css/learn.css" />
   <link rel="stylesheet" href="../css/app.css" />
   <style>
-    /* Reading page: narrower measure and more line-height than the app's card grids. */
     .lesson-article { max-width: 720px; margin: 0 auto; }
     .lesson-article h2 {
       margin-top: var(--space-8); margin-bottom: var(--space-3);
@@ -80,7 +54,7 @@
   </style>
   <!-- Role guard: admin -> admin pages only, learners -> out of admin pages. Keep synchronous, in <head>. -->
   <script src="../js/role-guard.js"></script>
-  <!-- Mobile/tablet layer — must stay after every other stylesheet. See css/responsive.css. -->
+  <!-- Mobile/tablet layer — must stay after every other stylesheet. -->
   <link rel="stylesheet" href="../css/responsive.css" />
   <script src="../js/mobile-nav.js" defer></script>
   <script src="../js/game-gate.js" defer></script>
@@ -90,8 +64,7 @@
 </head>
 <body>
 
-  <!-- Reading-progress bar (right edge, fills top to bottom). One-way: it never shrinks when you scroll up, and it is
-       already full for learners who completed Orientation. Driven by js/orientation.js; styles under "Reading-progress bar" in css/app.css. -->
+  <!-- One-way reading-progress bar driven by js/orientation.js. -->
   <div class="scroll-progress" aria-hidden="true"><div class="scroll-progress__fill"></div></div>
 
   <a href="#orientation-main" class="skip-link">Skip to content</a>
@@ -348,23 +321,16 @@
     </div>
   </div>
 
-  <!-- Shared icon system. Plain <script> (not a module) and NOT deferred:
-       window.LWIcons must exist before any page script or DOMContentLoaded
-       hydrates data-lw-icon markup. See js/icons.js. -->
+  <!-- Plain, non-deferred: window.LWIcons must exist before any other script and before DOMContentLoaded hydrates data-lw-icon markup. -->
   <script src="../js/icons.js"></script>
   <script src="../js/theme.js" defer></script>
-  <!-- ORDER MATTERS. auth.js provides the signed-in user (name, avatar) and
-       logout() that main.js reads; missions.js holds the Orientation state;
-       orientation.js tracks completion. Without auth.js the sidebar card falls
-       back to "Guest" and Log Out has nothing to call. -->
+  <!-- ORDER MATTERS: auth.js before main.js (sidebar user + logout), then missions.js, then orientation.js. -->
   <script type="module" src="../js/auth.js"></script>
   <script defer src="../js/missions.js"></script>
   <script src="../js/main.js"></script>
   <script defer src="../js/orientation.js"></script>
   <script>
-    // On a fresh sign-in the session cache can be filled a moment AFTER first
-    // paint (auth.js writes it once Firebase has restored the session), so
-    // refresh the sidebar name and avatar when auth reports ready.
+    // The session cache can fill after first paint, so refresh the sidebar name/avatar when auth reports ready.
     window.addEventListener('lwauth-ready', function () {
       var user = window.LinguaWave && window.LinguaWave.getActiveUser && window.LinguaWave.getActiveUser();
       if (user && user.name) {

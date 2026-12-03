@@ -1,7 +1,4 @@
-/* ===== Sidebar search — append to css/lesson.css =====
-   Uses your existing tokens (--clr-*, --space-*, --fs-*). If your sidebar's
-   background isn't --clr-surface-2, change --sb-search-bg below to match it,
-   otherwise rows will show through the pinned search box while scrolling. */
+/* If the sidebar background isn't --clr-surface-2, change --sb-search-bg to match it or rows show through. */
 
 .course-sidebar { --sb-search-bg: var(--clr-surface-2); }
 
@@ -13,8 +10,7 @@
   padding: var(--space-3) var(--space-3) var(--space-2);
   background: var(--sb-search-bg);
 }
-/* Pinned only when the sidebar is its own scroll box (>=1200px). Below that
-   it's stacked above the lesson and should scroll away with the page. */
+/* Pinned only when the sidebar is its own scroll box (>=1200px). */
 @media (min-width: 1200px) {
   .course-sidebar__search { position: sticky; top: 0; z-index: 2; }
 }
