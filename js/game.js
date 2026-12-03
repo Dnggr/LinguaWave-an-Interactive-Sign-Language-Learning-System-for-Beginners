@@ -29,6 +29,7 @@ let phase = 'static';             // 'static' | 'countdown' | 'waiting' | 'recor
 let heldBrick = null, holdSince = 0, lastGoodAt = 0, ignoreGroup = null;
 let wrongLabel = null, wrongSince = 0, lastMissAt = 0;
 let xpSessionP = Promise.resolve(null), brokenLog = [];
+let devRun = false;   // DEV-TEST: true while the dev panel's test set is on the wall
 let waitStart = 0, handLostAt = null, motionMs = 2500;
 let allowedStatic = { active: false, set: null }, allowedMotion = { active: false, set: null };
 
@@ -141,15 +142,18 @@ function dropHold() {
 
 // XP, Wall Breaker and Time Attack eligibility all use the same LWXP learned-sign union.
 const withTimeout = (p, ms) => Promise.race([Promise.resolve(p), new Promise((res) => setTimeout(res, ms))]);
+const TIMED_OUT = Symbol('timeout');
 
 async function getLearnedSignIds() {
   try {
     await withTimeout(window.LWAuth?.whenAuthReady?.(), 4000);
     await withTimeout(window.LWMissions?.whenMissionsSyncReady?.(), 4000);
-    return new Set(await withTimeout(window.LWXP?.getLearnedSigns?.() || [], 4000));
+    const learned = await Promise.race([Promise.resolve(window.LWXP?.getLearnedSigns?.() || []), new Promise((res) => setTimeout(res, 4000, TIMED_OUT))]);
+    if (learned === TIMED_OUT) throw new Error('Your progress is still loading. Try again in a moment.');
+    return new Set(learned);
   } catch (e) {
     console.warn('[game] could not read learned signs:', e);
-    return new Set();
+    throw e;
   }
 }
 
@@ -199,7 +203,7 @@ async function buildPool(size, source, ready) {
   const finalize = (list) => dedupeTwins(list).filter(usable);   // last gate: nothing unclassifiable reaches the wall
 
   const devPool = dev('getPool');   // DEV-TEST (letters/numbers test set) — still passes through the same labels.json gate
-  if (devPool) return { ...devPool, signs: finalize(devPool.signs || []) };   // DEV-TEST
+  if (devPool) return { ...devPool, dev: true, signs: finalize(devPool.signs || []) };   // DEV-TEST
 
   const everything = playablePool({ requireModels: true });
   const learned = dedupeTwins(shuffle([...learnedAll].filter(usable)));
@@ -229,7 +233,7 @@ async function refreshPoolNote() {
     $('gm-pool-note').textContent = n
       ? `${n} finished sign${n === 1 ? '' : 's'} can appear on the wall.`
       : "You haven't finished any signs yet. Complete a lesson first, or switch to 'learned + new signs' in Setup.";
-  } catch { $('gm-pool-note').textContent = ''; }
+  } catch (e) { $('gm-pool-note').textContent = `Couldn't load your learned signs: ${e.message}`; }
 }
 
 function renderWall() {
@@ -461,6 +465,7 @@ async function startGame() {
   if (!ok || !pool) { btn.disabled = false; return; }
   clearTimers();
   const { signs, learnedSet, note } = pool;
+  devRun = !!pool.dev;   // DEV-TEST
   if (!signs.length) {
     setStatus('');
     $('gm-hint').textContent = '';
@@ -477,7 +482,7 @@ async function startGame() {
   $('gm-miss').textContent = '0'; $('gm-gems').textContent = load().gems; $('gm-time').textContent = '0:00';
   running = true; startedAt = Date.now();
   brokenLog = [];
-  xpSessionP = window.LWXP ? window.LWXP.startGame(signs.slice()) : Promise.resolve(null);   // never throws
+  xpSessionP = window.LWXP && !devRun ? window.LWXP.startGame(signs.slice()) : Promise.resolve(null);   // never throws; dev test walls never claim XP
   xpSessionP.then((s) => {
     if (s && !s.xpEligible) $('gm-hint').textContent = `XP & badges count when ${s.minLearned}+ bricks are signs you've learned - this wall has ${s.learnedBricks}.`;
   });
@@ -515,15 +520,15 @@ function finish() {
   showBest();
   reportWall();
   // Ranked per wall size (9/15/21); a shrunken wall is not a ranked size, so submitScore() skips it.
-  void reportScore('wall', String(stats.size), { timeMs: ms, misses: stats.wrong });
+  if (!devRun) void reportScore('wall', String(stats.size), { timeMs: ms, misses: stats.wrong });   // DEV-TEST guard: test walls never reach the leaderboard
 }
 
 async function reportWall() {
   const box = $('gm-xp'), badges = $('gm-badges');
   if (!box) return;
   box.textContent = 'Counting XP...'; box.className = 'gm-result__xp';
-  const sess = await xpSessionP;
-  const r = sess && window.LWXP ? await window.LWXP.finishGame(sess.sessionId, brokenLog, stats.wrong) : null;
+  const sess = await withTimeout(xpSessionP, 12000);
+  const r = sess && window.LWXP ? await withTimeout(window.LWXP.finishGame(sess.sessionId, brokenLog, stats.wrong), 15000) : null;
   if (!r || !r.ok) {
     const why = r && r.reason;
     box.textContent = !sess ? 'XP unavailable right now (offline or signed out).'
@@ -581,7 +586,9 @@ document.addEventListener('keydown', (e) => {
 });
 window.addEventListener('pagehide', shutdown);
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden && running) { shutdown(); $('gm-start').hidden = false; $('gm-btn-start').disabled = false; setStatus('Camera paused. Press Start to resume.'); }
+  if (!document.hidden) return;
+  if (running) { shutdown(); $('gm-start').hidden = false; $('gm-btn-start').disabled = false; setStatus('Camera paused. Press Start to resume.'); }
+  else if (engineReady) shutdown();   // results/idle screen: release the camera too; Start re-boots it
 });
 $('gm-gems').textContent = load().gems;
 resetTimers();

@@ -410,8 +410,8 @@ let warmingUp = false;
 let warmupTimer = null;
 let lastHandCount  = 0;
 
-// Course sidebar: every row is a plain <a href> (full page navigation, shutdown() runs on beforeunload). Read-only: never records progress.
-// Unit lock uses LWProgress.isCategoryUnlocked(); done/percentage use window.LWMissions so numbers match mission-overview.
+// Course sidebar: every row is a plain <a href> (full page navigation, shutdown() runs on pagehide). Read-only: never records progress.
+// Unit lock uses isCategoryOpen() (Missions chapter rules); done/percentage use window.LWMissions so numbers match mission-overview.
 
 // Icons come from js/icons.js (window.LWIcons.markup(id)); unit and category ids share one namespace there. Unknown ids render a visible placeholder.
 
@@ -427,6 +427,12 @@ function currentUnitOrder() {
 // Sidebar progress reads window.LWMissions (same as mission-overview), not LWProgress.
 function missionForSidebarCategory(categoryId) {
   return window.LWMissions?.getMissionForCategory?.(categoryId) ?? null;
+}
+
+// Lock state comes only from the Missions chapter rules (same as mission-overview/lesson); categories with no mission are open.
+function isCategoryOpen(categoryId) {
+  const mission = missionForSidebarCategory(categoryId);
+  return !mission || window.LWMissions.getMissionStatus(mission, window.LWMissions.getAllMissions()) !== 'locked';
 }
 
 // A sign is "done" once its LESSON item is complete; same rule as mission-overview.js isSignLearned().
@@ -667,7 +673,7 @@ function sidebarSearchableItems() {
       .filter(c => !c.comingSoon && window.LWMissions.getCategorySigns(c.level, c.id).length > 0);
     if (liveCats.length === 0) return;
     const unlocked = unit.kind === 'reference'
-      || (window.LWProgress?.isCategoryUnlocked?.(liveCats[0].level, liveCats[0].id) ?? true);
+      || isCategoryOpen(liveCats[0].id);
     if (!unlocked) return;
     liveCats.forEach(cat => cats.push({ unit, cat, multi: liveCats.length > 1 }));
   });
@@ -971,7 +977,7 @@ function renderCourseSidebar() {
       }
 
       const isReference = unit.kind === 'reference';
-      const unlocked = isReference || (window.LWProgress?.isCategoryUnlocked?.(liveCats[0].level, liveCats[0].id) ?? true);
+      const unlocked = isReference || isCategoryOpen(liveCats[0].id);
       if (!unlocked) {
         return `<div class="course-sidebar__unit course-sidebar__unit--locked">` +
           `<span class="course-sidebar__unit-icon">${window.LWIcons.markup('locked', { size: 'sm' })}</span>` +
@@ -1042,17 +1048,6 @@ function scrollCourseSidebarToCurrent(el) {
 }
 
 async function boot() {
-  // Direct-URL guard for locked categories. isCategoryUnlocked() returns true for ids outside the live chain (name drill, reference, comingSoon).
-  // Client-side only: closes the UI gap, not a security boundary.
-  if (!(window.LWProgress?.isCategoryUnlocked?.(level, category) ?? true)) {
-    window.LinguaWave?.showToast?.(
-      "That lesson isn't unlocked yet. Finish the one before it first.",
-      'error'
-    );
-    window.location.replace(`learn.html?category=${encodeURIComponent(category)}`);
-    return;
-  }
-
   // Direct-URL backstop for chapter-locked missions (LWMissions.getMissionStatus()). Skipped when LWMissions is absent or no live mission exists.
   const lockedMission = window.LWMissions?.getMissionForCategory?.(category);
   if (lockedMission) {
@@ -2305,9 +2300,17 @@ function shutdown() {
   clearTimeout(getReadyTimer);
 }
 
-window.addEventListener('beforeunload', shutdown);
+window.addEventListener('pagehide', shutdown);
+window.addEventListener('pageshow', (e) => { if (e.persisted) location.reload(); });   // bfcache restore: shutdown() already tore the camera loop down
+let cameraPausedByHide = false;
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) stopCamera(videoEl);
+  if (document.hidden) {
+    cameraPausedByHide = !!videoEl?.srcObject;
+    stopCamera(videoEl);
+  } else if (cameraPausedByHide) {
+    cameraPausedByHide = false;
+    startCamera(videoEl, canvasEl).catch((e) => console.warn('[camera-practice] camera restart failed:', e));   // the rAF loop resumes once the video is ready again
+  }
 });
 
 window.closeOverlay = function() {

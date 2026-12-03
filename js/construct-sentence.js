@@ -509,3 +509,8 @@ $('cs-error-retry').addEventListener('click', () => { $('cs-error').hidden = tru
 
 setDifficulty(loadDifficulty(), false);
 setPhase('idle'); showIdle();
+window.addEventListener('pagehide', () => { clearInterval(tickId); tickId = null; clearTimers(); stopPreview(); });
+// Timed run: leaving the tab would skew the clock and keep timers running, so a hidden run is abandoned.
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && tickId) toIdle('Run paused because you left the page. Press Start to play again.');
+});

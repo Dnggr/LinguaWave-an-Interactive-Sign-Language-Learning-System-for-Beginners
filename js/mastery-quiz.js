@@ -468,6 +468,13 @@ async function initPage() {
     return;
   }
 
+  // Typed URLs must respect the chapter lock; a locally-locked mission waits for sync before redirecting (another device may have unlocked it).
+  const isLocked = () => window.LWMissions.getMissionStatus(mission, window.LWMissions.getAllMissions()) === 'locked';
+  if (isLocked()) {
+    await window.LWMissions.whenMissionsSyncReady();
+    if (isLocked()) { window.location.replace(`mission-overview.html?mission=${encodeURIComponent(mission.category)}`); return; }
+  }
+
   // Paint from localStorage, then reconcile after sync only if hearts differ AND no answer has been submitted (quizAnswerStarted).
   renderQuizEntry(mission);
 

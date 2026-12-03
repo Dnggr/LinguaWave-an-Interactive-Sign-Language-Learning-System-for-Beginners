@@ -555,6 +555,13 @@ async function initPage() {
   document.getElementById('lesson-exit').href = `mission-overview.html?mission=${encodeURIComponent(mission.category)}`;
   document.title = `${mission.title} | LinguaWave (preview)`;
 
+  // Typed URLs must respect the chapter lock; a locally-locked mission waits for sync before redirecting (another device may have unlocked it).
+  const isLocked = () => window.LWMissions.getMissionStatus(mission, window.LWMissions.getAllMissions()) === 'locked';
+  if (isLocked()) {
+    await window.LWMissions.whenMissionsSyncReady();
+    if (isLocked()) { window.location.replace(`mission-overview.html?mission=${encodeURIComponent(mission.category)}`); return; }
+  }
+
   // Paint optimistically from localStorage, then re-render after cross-device sync only if the resume key changed.
   // Safe because rendering has no progress side effects (unlike mastery-quiz.js).
   const renderedKey = resumeViewKey(mission);

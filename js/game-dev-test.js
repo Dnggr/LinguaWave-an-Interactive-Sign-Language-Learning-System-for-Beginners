@@ -1,5 +1,5 @@
 // TEMPORARY dev panel, inert unless localStorage lw_game_dev=1. To remove: delete this file, the DEV-TEST <script> in
-// pages/game.html, and every line containing "DEV-TEST" in js/game.js. Every hook call is try/catch-wrapped in game.js.
+// pages/wall-breaker.html, and every line containing "DEV-TEST" in js/game.js. Every hook call is try/catch-wrapped in game.js.
 import { getSignsByCategory, getDetectionType } from './engine/dictionary.js';
 import { isClassifierReady, isMotionModelReady, getMotionModelError } from './engine/classifier.js';
 

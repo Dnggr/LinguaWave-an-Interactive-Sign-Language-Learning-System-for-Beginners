@@ -5,7 +5,7 @@
   const STORE_KEY     = 'lw_progress_v3';
   const LEVEL_ORDER    = ['basic', 'medium', 'intermediate'];
   const PASS_THRESHOLD = 0.80;
-  // Debug switch: true makes isCategoryUnlocked() always return true. Must be false before real locking ships.
+  // Legacy: no page calls isCategoryUnlocked() any more; locking belongs to the LWMissions chapter rules.
   const DEBUG_UNLOCK_ALL = true;
   function loadStore() {
     try { return JSON.parse(localStorage.getItem(STORE_KEY) || '{}'); }
