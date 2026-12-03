@@ -10,8 +10,23 @@ main.app-main {
 main.app-main > .section:first-child { padding-block: var(--space-8); }
 main.app-main > .section + .section { padding-top: 0; }
 main.app-main > .section:last-child { padding-bottom: 0; }
-/* Narrow pages share the 1200px container's left edge, so headings line up with every other page. */
-.app-main .container--narrow { margin-inline: max(0px, calc((100% - 1200px) / 2)) auto; }
+/* Every page's content is centered in the space beside the sidebar (narrow pages included). */
+.app-main .container--narrow { margin-inline: auto; }
+/* Soft accent glow behind the top of each page; reuses the accent token so dark mode follows. */
+main.app-main {
+  background:
+    radial-gradient(900px 320px at 50% -80px, var(--clr-accent-soft), transparent 70%),
+    radial-gradient(500px 260px at 92% 0, var(--clr-violet-soft, var(--clr-accent-soft)), transparent 70%);
+  background-repeat: no-repeat;
+}
+/* Page title accent bar: page headers only, never lesson/quiz/game content titles. */
+main.app-main > .section:first-child > .container > h1:first-child::after,
+main.app-main > .section:first-child > .container > div > h1:first-child::after,
+.game-picker__intro h1::after,
+.lb-head h1::after {
+  content: ''; display: block; width: 48px; height: 4px; margin-top: var(--space-3);
+  border-radius: var(--radius-pill); background: linear-gradient(90deg, var(--clr-accent), var(--clr-violet, var(--clr-accent)));
+}
 
 .hero-row {
   display: grid;
