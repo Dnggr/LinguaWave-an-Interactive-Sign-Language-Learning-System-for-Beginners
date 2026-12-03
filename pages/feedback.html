@@ -20,7 +20,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Feedback | LinguaWave</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;600;700&display=swap" rel="stylesheet" />
+  <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;600;700&display=swap" />
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
+  <noscript><link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;600;700&display=swap" rel="stylesheet" /></noscript>
   <link rel="stylesheet" href="../css/style.css" />
   <link rel="stylesheet" href="../css/feedback.css" />
   <link rel="stylesheet" href="../css/app.css" />
@@ -47,11 +49,12 @@
   <link rel="apple-touch-icon" href="../assets/icon/apple-touch-icon.png" />
 </head>
 <body>
+  <a href="#main" class="skip-link">Skip to content</a>
 
 <div class="app-shell">
     <aside class="app-sidebar">
       <a href="dashboard.html" class="app-sidebar__logo">Lingua<span>Wave</span></a>
-      <nav class="app-sidebar__nav">
+      <nav class="app-sidebar__nav" aria-label="Main">
         <a href="dashboard.html" class="app-sidebar__link">
           <span class="app-sidebar__icon" aria-hidden="true" data-lw-icon="dashboard"></span>
           Dashboard
@@ -65,14 +68,14 @@
           Progress
         </a>
         <a href="game.html" class="app-sidebar__link">
-          <span class="app-sidebar__icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="8" height="5" rx="1"/><rect x="13" y="4" width="8" height="5" rx="1"/><rect x="3" y="11" width="5" height="5" rx="1"/><rect x="10" y="11" width="8" height="5" rx="1"/><path d="M4 20h16"/></svg></span>
+          <span class="app-sidebar__icon" aria-hidden="true" data-lw-icon="game"></span>
           Game
         </a>
         <a href="leaderboard.html" class="app-sidebar__link">
-          <span class="app-sidebar__icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></svg></span>
+          <span class="app-sidebar__icon" aria-hidden="true" data-lw-icon="trophy"></span>
           Leaderboard
         </a>
-        <a href="feedback.html" class="app-sidebar__link active">
+        <a href="feedback.html" class="app-sidebar__link active" aria-current="page">
           <span class="app-sidebar__icon" aria-hidden="true" data-lw-icon="feedback"></span>
           Feedback
         </a>
@@ -92,7 +95,7 @@
         <a href="#" class="btn btn--ghost btn--sm" data-logout="../index.html">Log out</a>
       </div>
     </aside>
-  <div class="app-main">
+  <main class="app-main" id="main">
 
   <section class="section">
     <div class="container container--narrow">
@@ -193,7 +196,7 @@
   <script src="../js/main.js"></script>
   <!-- type="module": feedback.js imports the shared Firebase instance from auth.js (one init). -->
   <script type="module" src="../js/feedback.js"></script>
-  </div>
+  </main>
 </div>
 
 </body>

@@ -23,8 +23,8 @@
   <link rel="stylesheet" href="../css/style.css" />
   <link rel="stylesheet" href="../css/app.css" />
   <link rel="stylesheet" href="../css/game.css" />
-  <link rel="stylesheet" href="../css/responsive.css" />
   <link rel="stylesheet" href="../css/xp.css" />
+  <link rel="stylesheet" href="../css/responsive.css" />
   <script src="../js/xp-config.js"></script>
   <script type="module" src="../js/auth.js"></script>
   <script type="module" src="../js/xp.js"></script>
@@ -43,14 +43,35 @@
   <div class="app-shell">
     <aside class="app-sidebar">
       <a href="dashboard.html" class="app-sidebar__logo">Lingua<span>Wave</span></a>
-      <nav class="app-sidebar__nav">
-        <a href="dashboard.html" class="app-sidebar__link"><span class="app-sidebar__icon" aria-hidden="true" data-lw-icon="dashboard"></span>Dashboard</a>
-        <a href="learn.html" class="app-sidebar__link"><span class="app-sidebar__icon" aria-hidden="true" data-lw-icon="learn"></span>Learn</a>
-        <a href="progress.html" class="app-sidebar__link"><span class="app-sidebar__icon" aria-hidden="true" data-lw-icon="progress"></span>Progress</a>
-        <a href="game.html" class="app-sidebar__link active" aria-current="page"><span class="app-sidebar__icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="8" height="5" rx="1"/><rect x="13" y="4" width="8" height="5" rx="1"/><rect x="3" y="11" width="5" height="5" rx="1"/><rect x="10" y="11" width="8" height="5" rx="1"/><path d="M4 20h16"/></svg></span>Game</a>
-        <a href="leaderboard.html" class="app-sidebar__link"><span class="app-sidebar__icon" aria-hidden="true" data-lw-icon="progress"></span>Leaderboard</a>
-        <a href="feedback.html" class="app-sidebar__link"><span class="app-sidebar__icon" aria-hidden="true" data-lw-icon="feedback"></span>Feedback</a>
-        <a href="settings.html" class="app-sidebar__link"><span class="app-sidebar__icon" aria-hidden="true" data-lw-icon="settings"></span>Settings</a>
+      <nav class="app-sidebar__nav" aria-label="Main">
+        <a href="dashboard.html" class="app-sidebar__link">
+          <span class="app-sidebar__icon" aria-hidden="true" data-lw-icon="dashboard"></span>
+          Dashboard
+        </a>
+        <a href="learn.html" class="app-sidebar__link">
+          <span class="app-sidebar__icon" aria-hidden="true" data-lw-icon="learn"></span>
+          Learn
+        </a>
+        <a href="progress.html" class="app-sidebar__link">
+          <span class="app-sidebar__icon" aria-hidden="true" data-lw-icon="progress"></span>
+          Progress
+        </a>
+        <a href="game.html" class="app-sidebar__link active" aria-current="page">
+          <span class="app-sidebar__icon" aria-hidden="true" data-lw-icon="game"></span>
+          Game
+        </a>
+        <a href="leaderboard.html" class="app-sidebar__link">
+          <span class="app-sidebar__icon" aria-hidden="true" data-lw-icon="trophy"></span>
+          Leaderboard
+        </a>
+        <a href="feedback.html" class="app-sidebar__link">
+          <span class="app-sidebar__icon" aria-hidden="true" data-lw-icon="feedback"></span>
+          Feedback
+        </a>
+        <a href="settings.html" class="app-sidebar__link">
+          <span class="app-sidebar__icon" aria-hidden="true" data-lw-icon="settings"></span>
+          Settings
+        </a>
       </nav>
       <div class="app-sidebar__foot">
         <button class="theme-switch" id="theme-toggle" type="button" role="switch" aria-checked="false" title="Switch to dark theme" aria-label="Switch to dark theme"><span class="theme-switch__check"><span data-lw-icon="theme_sun" data-lw-icon-self="1" data-lw-icon-class="theme-switch__icon theme-switch__icon--sun"></span><span data-lw-icon="theme_moon" data-lw-icon-self="1" data-lw-icon-class="theme-switch__icon theme-switch__icon--moon"></span></span></button>

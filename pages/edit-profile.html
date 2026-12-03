@@ -19,7 +19,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Edit Profile | LinguaWave</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;600;700&display=swap" rel="stylesheet" />
+  <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;600;700&display=swap" />
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
+  <noscript><link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;600;700&display=swap" rel="stylesheet" /></noscript>
   <link rel="stylesheet" href="../css/style.css" />
   <link rel="stylesheet" href="../css/app.css" />
 
@@ -33,159 +35,7 @@
   });
   </script>
   <link rel="stylesheet" href="../css/confirm-modal.css" />
-  <style>
-    .profile-card { display: flex; align-items: center; gap: var(--space-6); flex-wrap: wrap; }
-    .profile-card__avatar { position: relative; width: 88px; height: 88px; flex-shrink: 0; }
-    .profile-card__avatar .lw-avatar { width: 100%; height: auto; aspect-ratio: 1; border-width: 1px; }
-    .profile-card__avatar .lw-avatar--initial { font-family: var(--font-display); font-size: var(--fs-2xl); }
-    .profile-side__change {
-      position: absolute; right: -4px; bottom: -4px;
-      width: 32px; height: 32px; border-radius: 50%;
-      display: grid; place-items: center; padding: 0;
-      background: var(--clr-surface); color: var(--clr-text-muted);
-      border: 1px solid var(--clr-border-strong, var(--clr-border));
-      cursor: pointer;
-      transition: color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease);
-    }
-    .profile-side__change:hover,
-    .profile-side__change[aria-expanded="true"] { color: var(--clr-accent-text); border-color: var(--clr-accent); }
-    .profile-side__change:focus-visible { outline: 3px solid var(--clr-accent); outline-offset: 2px; }
-
-    .avatar-picker { display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: var(--space-3); }
-    .avatar-option { position: relative; display: block; border-radius: 50%; cursor: pointer; }
-    .avatar-option input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; z-index: 1; }
-    .avatar-option .lw-avatar {
-      width: 100%; height: auto; aspect-ratio: 1;
-      transition: border-color var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease);
-    }
-    .avatar-option:hover .lw-avatar { border-color: var(--clr-border-strong); }
-    .avatar-option input:checked + .lw-avatar { border-color: var(--clr-accent); box-shadow: 0 0 0 3px var(--clr-accent-soft); }
-    .avatar-option input:focus-visible + .lw-avatar { outline: 3px solid var(--clr-accent); outline-offset: 2px; }
-    .profile-hero__actions { display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; }
-    .avatar-dialog {
-      margin: auto; padding: 0;
-      width: min(92vw, 460px); max-height: 90vh; overflow-y: auto;
-      color: var(--clr-text); background: var(--clr-surface);
-      border: 1px solid var(--clr-border); border-radius: var(--radius-xl);
-      box-shadow: 0 20px 60px rgba(15, 23, 42, .35);
-    }
-    .avatar-dialog::backdrop { background: rgba(15, 23, 42, .55); }
-    .avatar-dialog[open] { animation: avatar-dialog-in var(--dur-base) var(--ease); }
-    @keyframes avatar-dialog-in { from { opacity: 0; transform: translateY(10px) scale(.98); } to { opacity: 1; transform: none; } }
-    @media (prefers-reduced-motion: reduce) { .avatar-dialog[open] { animation: none; } }
-    .lw-force-reduced-motion .avatar-dialog[open] { animation: none; }
-    body:has(.avatar-dialog[open]) { overflow: hidden; }
-    .avatar-dialog__body { position: relative; display: flex; flex-direction: column; gap: var(--space-5); padding: var(--space-6); }
-    .avatar-dialog__head { display: flex; align-items: center; gap: var(--space-4); padding-right: var(--space-8); }
-    .avatar-dialog__head h3 { margin: 0; font-size: var(--fs-xl); }
-    .avatar-dialog__head p { margin: var(--space-1) 0 0; font-size: var(--fs-sm); }
-    .avatar-dialog__close {
-      position: absolute; top: var(--space-3); right: var(--space-3);
-      width: 36px; height: 36px; display: inline-flex; align-items: center; justify-content: center;
-      padding: 0; color: var(--clr-text-muted); background: transparent; border: none; border-radius: 50%; cursor: pointer;
-      transition: background var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
-    }
-    .avatar-dialog__close:hover { color: var(--clr-text); background: var(--clr-track); }
-    .avatar-dialog__close:focus-visible { outline: 3px solid var(--clr-accent); outline-offset: 2px; }
-    .profile-card__info { flex: 1; min-width: 220px; }
-    .profile-card__email { color: var(--clr-text-muted); font-size: var(--fs-sm); margin-top: var(--space-2); }
-    /* aria-disabled buttons stay focusable; style.css hover/active rules only exclude :disabled, so they are undone here. */
-    .btn[aria-disabled="true"] { opacity: .45; cursor: not-allowed; }
-    .btn--primary[aria-disabled="true"]:hover { background: var(--clr-accent); }
-    .btn[aria-disabled="true"]:active { transform: none; }
-    .password-actions { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--space-3); }
-    .danger-title { color: var(--clr-red-text); }
-
-    .container--narrow > .card h2 { font-size: var(--fs-lg); }
-    .container--narrow > .card { scroll-margin-top: var(--space-6); }
-    .form-row-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 var(--space-4); }
-    .edit-hint { display: block; margin-top: var(--space-1); font-size: var(--fs-xs); color: var(--clr-text-muted); }
-    .danger-card { border-color: var(--clr-red); background: linear-gradient(var(--clr-red-soft), var(--clr-red-soft)), var(--clr-surface); }
-    .danger-steps { margin: var(--space-3) 0 0; padding-left: var(--space-5); display: flex; flex-direction: column; gap: var(--space-1); font-size: var(--fs-sm); color: var(--clr-text); }
-    .danger-card .btn--danger[disabled] { opacity: .5; cursor: not-allowed; }
-    @media (max-width: 560px) {
-      .form-row-2 { grid-template-columns: minmax(0, 1fr); }
-      .profile-card .btn { width: 100%; }
-      .password-actions .btn { flex: 1 1 auto; }
-    }
-
-    /* The [hidden] rule is needed because display rules would otherwise override the UA [hidden] style. */
-    .collapse-card [hidden] { display: none !important; }
-    .collapse-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); flex-wrap: wrap; }
-    .collapse-head__text { min-width: 0; }
-    .collapse-head__sub { margin: var(--space-1) 0 0; font-size: var(--fs-sm); color: var(--clr-text-muted); }
-    .collapse-note { margin-top: var(--space-3); font-size: var(--fs-sm); color: var(--clr-text-muted); }
-    .collapse-panel {
-      margin-top: var(--space-4); padding-top: var(--space-4);
-      border-top: 1px solid var(--clr-border);
-      animation: collapse-in var(--dur-base) var(--ease);
-    }
-    @keyframes collapse-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
-    @media (prefers-reduced-motion: reduce) { .collapse-panel { animation: none; } }
-    .lw-force-reduced-motion .collapse-panel { animation: none; }
-    .btn--danger-outline { background: transparent; color: var(--clr-red-text); border: 1px solid var(--clr-red); }
-    .btn--danger-outline:hover:not(:disabled) { background: var(--clr-red-soft); }
-    .edit-hint--ok  { color: var(--clr-success); }
-    .edit-hint--bad { color: var(--clr-red-text); }
-    @media (max-width: 560px) {
-      .collapse-head .btn { width: 100%; }
-    }
-
-  
-    .pw-field { position: relative; }
-    .pw-field .form-input { width: 100%; box-sizing: border-box; } /* the wrapper div stops .form-group from stretching the input, so do it here */
-    .pw-field .form-input--has-toggle { padding-right: 52px; }
-    .pw-field .form-input::-ms-reveal,
-    .pw-field .form-input::-ms-clear { display: none; }
-
-    .pw-field .pw-toggle {
-      position: absolute; top: 50%; right: var(--space-2); transform: translateY(-50%);
-      width: 40px; height: 40px; padding: 0;
-      display: flex; align-items: center; justify-content: center;
-      background: transparent; border: none; border-radius: var(--radius-sm);
-      color: var(--clr-text-muted); cursor: pointer;
-      transition: color var(--dur-fast) var(--ease), background-color var(--dur-fast) var(--ease);
-    }
-    .pw-field .pw-toggle:hover { color: var(--clr-text); background: var(--clr-surface-2); }
-    .pw-field .pw-toggle:focus-visible { outline: 2px solid var(--clr-accent); outline-offset: 1px; }
-    .pw-toggle svg { width: 20px; height: 20px; display: block; }
-    .pw-toggle .pw-toggle__icon--hide { display: none; }
-    .pw-toggle[aria-pressed="true"] .pw-toggle__icon--show { display: none; }
-    .pw-toggle[aria-pressed="true"] .pw-toggle__icon--hide { display: block; }
-
-    .pw-meter {
-      --pw-fill: 0;
-      display: flex; align-items: center; gap: var(--space-3);
-      margin-top: var(--space-2);
-    }
-    .pw-meter[data-level="empty"] { display: none; }
-    .pw-meter__track {
-      flex: 1; height: 6px; border-radius: 999px; overflow: hidden;
-      background: var(--clr-surface-2);
-    }
-    .pw-meter__fill {
-      height: 100%; width: 100%; border-radius: 999px;
-      background: var(--pw-color, var(--clr-border));
-      transform: translateX(calc((var(--pw-fill) - 1) * 100%));
-      transition: transform 450ms cubic-bezier(.22, 1, .36, 1), background-color 300ms var(--ease);
-    }
-    .pw-meter[data-level="weak"]        { --pw-color: var(--clr-red, #dc2626); }
-    .pw-meter[data-level="medium"]      { --pw-color: var(--clr-warning, #f59e0b); }
-    .pw-meter[data-level="strong"]      { --pw-color: var(--clr-success, #16a34a); }
-    .pw-meter[data-level="very-strong"] { --pw-color: var(--clr-success-strong, #0d9488); }
-    .pw-meter__label {
-      min-width: 6rem; text-align: right;
-      font-size: var(--fs-sm); font-weight: 600; color: var(--clr-text);
-    }
-    .pw-sr {
-      position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
-      overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
-    }
-    @media (prefers-reduced-motion: reduce) {
-      .pw-meter__fill, .pw-field .pw-toggle { transition: none; }
-    }
-    .lw-force-reduced-motion .pw-meter__fill { transition: none; }
-  </style>
+  <link rel="stylesheet" href="../css/edit-profile.css" />
   <!-- Role guard: admin -> admin pages only, learners -> out of admin pages. Keep synchronous, in <head>. -->
   <script src="../js/role-guard.js"></script>
   <!-- Mobile/tablet layer — must stay after every other stylesheet. -->
@@ -203,7 +53,7 @@
   <div class="app-shell">
     <aside class="app-sidebar">
       <a href="dashboard.html" class="app-sidebar__logo">Lingua<span>Wave</span></a>
-      <nav class="app-sidebar__nav">
+      <nav class="app-sidebar__nav" aria-label="Main">
         <a href="dashboard.html" class="app-sidebar__link">
           <span class="app-sidebar__icon" aria-hidden="true" data-lw-icon="dashboard"></span>
           Dashboard
@@ -217,11 +67,11 @@
           Progress
         </a>
         <a href="game.html" class="app-sidebar__link">
-          <span class="app-sidebar__icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="8" height="5" rx="1"/><rect x="13" y="4" width="8" height="5" rx="1"/><rect x="3" y="11" width="5" height="5" rx="1"/><rect x="10" y="11" width="8" height="5" rx="1"/><path d="M4 20h16"/></svg></span>
+          <span class="app-sidebar__icon" aria-hidden="true" data-lw-icon="game"></span>
           Game
         </a>
         <a href="leaderboard.html" class="app-sidebar__link">
-          <span class="app-sidebar__icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></svg></span>
+          <span class="app-sidebar__icon" aria-hidden="true" data-lw-icon="trophy"></span>
           Leaderboard
         </a>
         <a href="feedback.html" class="app-sidebar__link">
@@ -245,7 +95,7 @@
       </div>
     </aside>
 
-    <div class="app-main">
+    <main class="app-main">
 
       <section class="section section--sm">
         <div class="container container--narrow" id="edit-profile-main" tabindex="-1">
@@ -387,7 +237,7 @@
         </div>
       </section>
 
-    </div>
+    </main>
   </div>
 
   <script src="../js/main.js"></script>

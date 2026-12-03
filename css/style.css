@@ -647,6 +647,12 @@ html.lw-force-reduced-motion *::after {
   top: var(--space-4);
 }
 
+/* Default keyboard focus ring; :where() keeps it at zero specificity so component focus styles still win. */
+:where(a, button, input, select, textarea, summary, [tabindex]:not([tabindex="-1"])):focus-visible {
+  outline: 2px solid var(--clr-accent);
+  outline-offset: 2px;
+}
+
 .loading-pulse {
   animation: lw-loading-pulse 1.4s ease-in-out infinite;
 }

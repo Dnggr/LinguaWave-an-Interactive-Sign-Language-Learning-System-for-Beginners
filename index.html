@@ -21,7 +21,9 @@
   <title>LinguaWave | Learn ASL Sign Language</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;600;700&display=swap" rel="stylesheet" />
+  <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;600;700&display=swap" />
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
+  <noscript><link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;600;700&display=swap" rel="stylesheet" /></noscript>
   <link rel="stylesheet" href="css/style.css" />
   <link rel="stylesheet" href="css/auth.css" />
 
@@ -214,7 +216,7 @@
     </div>
   </section>
 
-  <div id="signin-modal" class="auth-modal hidden">
+  <div id="signin-modal" class="auth-modal hidden" role="dialog" aria-modal="true" aria-labelledby="auth-eyebrow">
     <div class="auth-modal__box auth-modal__box--form">
       <button type="button" class="auth-modal__close" id="signin-modal-close" aria-label="Close">&times;</button>
       <div class="auth-card" id="auth-card">
@@ -413,7 +415,7 @@
     </div>
   </footer>
 
-  <div id="auth-modal" class="auth-modal hidden">
+  <div id="auth-modal" class="auth-modal hidden" role="alertdialog" aria-modal="true" aria-describedby="auth-modal-message">
     <div class="auth-modal__box">
       <p id="auth-modal-message" class="auth-modal__message"></p>
       <button id="auth-modal-close" class="btn btn--primary btn--full">OK</button>
@@ -503,7 +505,9 @@
 
     const signinModal = document.getElementById('signin-modal');
 
+    let authModalOpener = null;
     function openAuthModal(tab) {
+      if (signinModal.classList.contains('hidden')) authModalOpener = document.activeElement;
       showAuthTab(tab);
       renderRegPasswordPanel(); // first open builds the checklist (no-op if auth.js isn't ready yet)
       signinModal.classList.remove('hidden');
@@ -513,6 +517,8 @@
     function closeAuthModal() {
       signinModal.classList.add('hidden');
       hideAllPasswords();
+      authModalOpener?.focus?.();
+      authModalOpener = null;
     }
 
     function scrollToTop(event) {
@@ -527,7 +533,16 @@
       if (event.target === signinModal) closeAuthModal();
     });
     document.addEventListener('keydown', (event) => {
-      if (event.key === 'Escape' && !signinModal.classList.contains('hidden')) closeAuthModal();
+      if (signinModal.classList.contains('hidden')) return;
+      if (event.key === 'Escape') { closeAuthModal(); return; }
+      if (event.key !== 'Tab') return;
+      // Focus trap: Tab cycles inside the open dialog.
+      const focusables = [...signinModal.querySelectorAll('a[href], button, input, select, textarea, [tabindex]:not([tabindex="-1"])')]
+        .filter((el) => !el.disabled && el.offsetParent !== null);
+      if (!focusables.length) return;
+      const first = focusables[0], last = focusables[focusables.length - 1];
+      if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+      else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
     });
 
     document.querySelectorAll('[data-hero-cta]').forEach((el) => {
@@ -1006,6 +1021,7 @@
      function showAuthModal(message) {
        authModalMessage.textContent = message;
        authModal.classList.remove('hidden');
+       authModalClose.focus();
      }
 
      authModalClose.addEventListener('click', () => {

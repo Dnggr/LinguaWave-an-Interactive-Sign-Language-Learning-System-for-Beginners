@@ -22,7 +22,9 @@
   <title>Profile | LinguaWave</title>
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;600;700&display=swap" rel="stylesheet" />
+  <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;600;700&display=swap" />
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
+  <noscript><link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;600;700&display=swap" rel="stylesheet" /></noscript>
 
   <link rel="stylesheet" href="../css/style.css" />
   <link rel="stylesheet" href="../css/dashboard.css" />
@@ -31,11 +33,11 @@
   <link rel="stylesheet" href="../css/tour.css" />
   <!-- Role guard: admin -> admin pages only, learners -> out of admin pages. Keep synchronous, in <head>. -->
   <script src="../js/role-guard.js"></script>
-  <!-- Mobile/tablet layer — must stay after every other stylesheet. -->
-  <link rel="stylesheet" href="../css/responsive.css" />
   <script src="../js/mobile-nav.js" defer></script>
   <script src="../js/game-gate.js" defer></script>
   <link rel="stylesheet" href="../css/xp.css" />
+  <!-- Mobile/tablet layer — must stay after every other stylesheet. -->
+  <link rel="stylesheet" href="../css/responsive.css" />
   <link rel="icon" href="../assets/icon/favicon.ico" sizes="any" />
   <link rel="icon" type="image/png" href="../assets/icon/favicon.png" />
   <link rel="apple-touch-icon" href="../assets/icon/apple-touch-icon.png" />
@@ -47,7 +49,7 @@
   <div class="app-shell">
     <aside class="app-sidebar">
       <a href="dashboard.html" class="app-sidebar__logo">Lingua<span>Wave</span></a>
-      <nav class="app-sidebar__nav">
+      <nav class="app-sidebar__nav" aria-label="Main">
         <a href="dashboard.html" class="app-sidebar__link">
           <span class="app-sidebar__icon" aria-hidden="true" data-lw-icon="dashboard"></span>
           Dashboard
@@ -61,11 +63,11 @@
           Progress
         </a>
         <a href="game.html" class="app-sidebar__link">
-          <span class="app-sidebar__icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="8" height="5" rx="1"/><rect x="13" y="4" width="8" height="5" rx="1"/><rect x="3" y="11" width="5" height="5" rx="1"/><rect x="10" y="11" width="8" height="5" rx="1"/><path d="M4 20h16"/></svg></span>
+          <span class="app-sidebar__icon" aria-hidden="true" data-lw-icon="game"></span>
           Game
         </a>
         <a href="leaderboard.html" class="app-sidebar__link">
-          <span class="app-sidebar__icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></svg></span>
+          <span class="app-sidebar__icon" aria-hidden="true" data-lw-icon="trophy"></span>
           Leaderboard
         </a>
         <a href="feedback.html" class="app-sidebar__link">
@@ -89,7 +91,7 @@
       </div>
     </aside>
 
-    <div class="app-main" id="main">
+    <main class="app-main" id="main">
 
       <section class="section section--sm">
         <div class="container">
@@ -157,7 +159,7 @@
         </div>
       </section>
 
-    </div>
+    </main>
   </div>
 
   <script src="../js/xp-config.js"></script>
